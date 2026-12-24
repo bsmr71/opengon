@@ -1,12 +1,16 @@
 package config
 
 import (
+	_ "embed"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
 	"sync"
 )
+
+//go:embed default_index.php
+var defaultIndexPHP string
 
 // Config holds all persistent OpenGon settings.
 type Config struct {
@@ -122,43 +126,10 @@ func (m *Manager) EnsureDirs() error {
 		}
 	}
 
-	// Create a friendly default index.php if www/index.php does not exist
+	// Create the Precision Dark Tech localhost dashboard if www/index.php does not exist
 	indexPHP := filepath.Join(cfg.WWWDir, "index.php")
 	if _, err := os.Stat(indexPHP); os.IsNotExist(err) {
-		welcome := `<?php
-$phpVersion = phpversion();
-$os = PHP_OS_FAMILY;
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenGon — Local Dev Environment</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 36px 44px; max-width: 540px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
-    h1 { margin: 0 0 8px; font-size: 2rem; color: #38bdf8; }
-    p { color: #94a3b8; line-height: 1.6; }
-    .meta { margin-top: 20px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
-    .pill { background: #0f172a; border: 1px solid #334155; padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; color: #cbd5e1; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>OpenGon</h1>
-    <p>Free &amp; Open-Source Universal Dev Environment is running!</p>
-    <div class="meta">
-      <span class="pill">PHP <?= htmlspecialchars($phpVersion) ?></span>
-      <span class="pill">OS: <?= htmlspecialchars($os) ?></span>
-      <span class="pill"><a href="?info=1" style="color:#38bdf8;text-decoration:none;">phpinfo()</a></span>
-    </div>
-  </div>
-</body>
-</html>
-<?php if (isset($_GET['info'])) { phpinfo(); } ?>
-`
-		_ = os.WriteFile(indexPHP, []byte(welcome), 0o644)
+		_ = os.WriteFile(indexPHP, []byte(defaultIndexPHP), 0o644)
 	}
 	return nil
 }
