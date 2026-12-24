@@ -110,54 +110,54 @@
               <input type="text" id="sess-filter" placeholder="Filter sessions..." style="margin-bottom:8px;" />
               <div id="sess-list" class="db-items"></div>
               <div class="row-actions" style="margin-top:8px;">
-                <button id="btn-sess-new" class="btn btn-default btn-sm" style="flex:1;">New</button>
-                <button id="btn-sess-del" class="btn btn-danger-outline btn-sm">Delete</button>
+                <button id="btn-sess-new" class="btn btn-default btn-sm" style="flex:1;" data-i18n="btn_new">New</button>
+                <button id="btn-sess-del" class="btn btn-danger-outline btn-sm" data-i18n="btn_delete">Delete</button>
               </div>
             </div>
 
             <div class="surface card">
               <div class="form-grid">
                 <label>
-                  <span>Session Name</span>
+                  <span data-i18n="sess_name">Session Name</span>
                   <input type="text" id="sess-name" placeholder="OpenGon.MySQL" />
                 </label>
                 <label>
-                  <span>Database Engine</span>
+                  <span data-i18n="db_engine">Database Engine</span>
                   <select id="sess-driver">
                     <option value="mysql">MySQL / MariaDB (TCP/IP)</option>
                     <option value="postgres">PostgreSQL (TCP/IP)</option>
                   </select>
                 </label>
                 <label>
-                  <span>Hostname / IP</span>
+                  <span data-i18n="host">Hostname / IP</span>
                   <input type="text" id="sess-host" value="127.0.0.1" />
                 </label>
                 <label>
-                  <span>Port</span>
+                  <span data-i18n="port">Port</span>
                   <input type="number" id="sess-port" value="3306" />
                 </label>
                 <label>
-                  <span>User</span>
+                  <span data-i18n="user">User</span>
                   <input type="text" id="sess-user" value="root" />
                 </label>
                 <label>
-                  <span>Password</span>
+                  <span data-i18n="password">Password</span>
                   <input type="password" id="sess-pass" placeholder="Optional" />
                 </label>
               </div>
               <div class="form-grid" style="margin-top:10px;">
                 <label>
-                  <span>Default Database</span>
+                  <span data-i18n="default_db">Default Database</span>
                   <input type="text" id="sess-db" placeholder="Leave blank for all" />
                 </label>
                 <label>
-                  <span>Comment</span>
+                  <span data-i18n="comment">Comment</span>
                   <input type="text" id="sess-comment" placeholder="Optional notes" />
                 </label>
               </div>
               <div class="row-actions" style="margin-top:16px; justify-content:flex-end;">
-                <button id="btn-sess-save" class="btn btn-default btn-sm">Save</button>
-                <button id="btn-sess-open" class="btn btn-primary btn-sm">Open</button>
+                <button id="btn-sess-save" class="btn btn-default btn-sm" data-i18n="btn_save">Save</button>
+                <button id="btn-sess-open" class="btn btn-primary btn-sm" data-i18n="btn_open">Open</button>
               </div>
             </div>
           </div>
@@ -167,15 +167,15 @@
         <div id="dbs-view-explorer" class="hidden">
           <div class="surface db-conn-bar">
             <div class="row-actions">
-              <button id="btn-dbs-back" class="btn btn-default btn-sm">Sessions</button>
+              <button id="btn-dbs-back" class="btn btn-default btn-sm" data-i18n="btn_sessions">Sessions</button>
               <span id="dbs-session-badge" class="fw-600"></span>
               <span id="dbs-meta" class="muted" style="margin:0;"></span>
             </div>
             <div class="row-actions">
-              <button id="btn-dbs-export" class="btn btn-default btn-sm" title="Export selected database to .sql">Export .sql</button>
-              <button id="btn-dbs-import" class="btn btn-default btn-sm" title="Import .sql into selected database">Import .sql</button>
-              <button id="btn-dbs-newdb" class="btn btn-default btn-sm">+ Database</button>
-              <button id="btn-dbs-refresh" class="btn btn-default btn-sm">Refresh</button>
+              <button id="btn-dbs-export" class="btn btn-default btn-sm" title="Export selected database to .sql" data-i18n="btn_export">Export .sql</button>
+              <button id="btn-dbs-import" class="btn btn-default btn-sm" title="Import .sql into selected database" data-i18n="btn_import">Import .sql</button>
+              <button id="btn-dbs-newdb" class="btn btn-default btn-sm" data-i18n="btn_add_db">+ Database</button>
+              <button id="btn-dbs-refresh" class="btn btn-default btn-sm" data-i18n="btn_refresh">Refresh</button>
             </div>
           </div>
 
@@ -218,22 +218,22 @@
         <div class="surface card">
           <div class="form-grid">
             <label>
-              <span>Active PHP Version</span>
+              <span data-i18n="active_php">Active PHP Version</span>
               <select id="select-php"></select>
             </label>
             <label>
-              <span>Active Node.js Version</span>
+              <span data-i18n="active_node">Active Node.js Version</span>
               <select id="select-node"></select>
             </label>
           </div>
           <div class="row-actions" style="margin-top:12px; justify-content:space-between;">
             <span id="php-ini-path" class="muted" style="margin:0;"></span>
-            <button id="btn-edit-phpini" class="btn btn-default btn-sm">Edit php.ini</button>
+            <button id="btn-edit-phpini" class="btn btn-default btn-sm" data-i18n="edit_phpini">Edit php.ini</button>
           </div>
         </div>
 
         <div class="section-row" style="margin-top:16px;">
-          <h2>PHP Extensions</h2>
+          <h2 data-i18n="php_extensions">PHP Extensions</h2>
           <input type="text" id="ext-search" placeholder="Filter extensions..." style="width:190px;" />
         </div>
         <div id="php-ext-grid" class="ext-grid"></div>
@@ -242,7 +242,7 @@
       <!-- TAB 5: TOOLS & PREFERENCES -->
       <section id="tab-tools" class="tab-panel">
         <div class="section-row">
-          <h2>Tools</h2>
+          <h2 data-i18n="tools_title">Tools</h2>
           <span id="os-badge" class="muted" style="margin:0;"></span>
         </div>
 
@@ -283,11 +283,11 @@
           <input type="text" id="db-name" placeholder="Quick create database name..." />
           <input type="text" id="db-user" value="root" style="max-width:100px;" />
           <input type="password" id="db-pass" placeholder="Password" style="max-width:120px;" />
-          <button id="btn-create-db" class="btn btn-default btn-sm">Create DB</button>
+          <button id="btn-create-db" class="btn btn-default btn-sm" data-i18n="create_db">Create DB</button>
         </div>
 
         <details class="surface accordion" style="margin-top:12px;">
-          <summary>Quick Add Packages</summary>
+          <summary data-i18n="quick_add">Quick Add Packages</summary>
           <div class="row-actions" style="margin-top:10px; justify-content:space-between; flex-wrap:wrap;">
             <div class="subtabs">
               <button class="subtab-btn pkg-cat-btn active" data-pkgcat="php">PHP</button>
@@ -295,24 +295,24 @@
               <button class="subtab-btn pkg-cat-btn" data-pkgcat="tools">Tools &amp; Node</button>
               <button class="subtab-btn pkg-cat-btn" data-pkgcat="all">All</button>
             </div>
-            <button id="btn-check-updates" class="btn btn-default btn-sm">Check Latest Versions</button>
+            <button id="btn-check-updates" class="btn btn-default btn-sm" data-i18n="check_updates">Check Latest Versions</button>
           </div>
           <div id="packages-list" class="list-group" style="margin-top:10px;"></div>
         </details>
 
         <details class="surface accordion" style="margin-top:10px;">
-          <summary>Procfile Workers</summary>
+          <summary data-i18n="procfile_title">Procfile Workers</summary>
           <div style="margin-top:10px;">
             <div id="proc-list" class="list-group" style="margin-bottom:10px;"></div>
             <textarea id="proc-editor" class="code-editor" rows="5"></textarea>
             <div style="margin-top:8px;">
-              <button id="btn-save-proc" class="btn btn-primary btn-sm">Save Procfile</button>
+              <button id="btn-save-proc" class="btn btn-primary btn-sm" data-i18n="save_procfile">Save Procfile</button>
             </div>
           </div>
         </details>
 
         <details class="surface accordion" style="margin-top:10px;">
-          <summary>Preferences &amp; Ports</summary>
+          <summary data-i18n="prefs_title">Preferences &amp; Ports</summary>
           <form id="settings-form" style="margin-top:12px;">
             <div class="form-grid">
               <label><span>Document Root (www)</span><input type="text" id="cfg-wwwDir" /></label>
@@ -338,7 +338,7 @@
               <label class="check-row"><input type="checkbox" id="cfg-autoStartAll" /><span>Auto-start services on launch</span></label>
             </div>
             <div style="margin-top:12px;">
-              <button type="submit" class="btn btn-primary btn-sm">Save Preferences</button>
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="save_prefs">Save Preferences</button>
             </div>
           </form>
         </details>
@@ -347,8 +347,8 @@
       <!-- TAB 6: LOGS -->
       <section id="tab-logs" class="tab-panel">
         <div class="section-row">
-          <h2>Logs</h2>
-          <button id="btn-clear-logs" class="link-btn">Clear</button>
+          <h2 data-i18n="logs_title">Logs</h2>
+          <button id="btn-clear-logs" class="link-btn" data-i18n="clear">Clear</button>
         </div>
         <div id="logs-box" class="logs-box"></div>
       </section>
@@ -358,14 +358,14 @@
   <!-- New App Modal -->
   <div id="modal-create" class="modal hidden">
     <div class="modal-card surface">
-      <h3>New App</h3>
-      <p class="muted">Create a project folder inside <code>www/</code>.</p>
+      <h3 data-i18n="modal_new_app">New App</h3>
+      <p class="muted" data-i18n="modal_new_app_desc">Create a project folder inside www/.</p>
       <label class="modal-field">
-        <span>Project Name</span>
+        <span data-i18n="project_name">Project Name</span>
         <input type="text" id="new-site-name" placeholder="my-app" />
       </label>
       <label class="modal-field">
-        <span>Template</span>
+        <span data-i18n="template">Template</span>
         <select id="new-site-tpl">
           <option value="php">Blank PHP</option>
           <option value="wordpress">WordPress (Latest)</option>
@@ -379,11 +379,11 @@
       </label>
       <label class="check-row" style="margin-top:8px;">
         <input type="checkbox" id="new-site-createdb" checked />
-        <span>Auto-create MySQL database with the same name</span>
+        <span data-i18n="auto_create_db">Auto-create MySQL database with the same name</span>
       </label>
       <div class="modal-actions">
-        <button id="btn-cancel-create" class="btn btn-default btn-sm">Cancel</button>
-        <button id="btn-confirm-create" class="btn btn-primary btn-sm">Create</button>
+        <button id="btn-cancel-create" class="btn btn-default btn-sm" data-i18n="cancel">Cancel</button>
+        <button id="btn-confirm-create" class="btn btn-primary btn-sm" data-i18n="create">Create</button>
       </div>
     </div>
   </div>
@@ -394,8 +394,8 @@
       <h3 id="editor-title">Edit File</h3>
       <textarea id="file-editor" class="code-editor" rows="16"></textarea>
       <div class="modal-actions">
-        <button id="btn-cancel-editor" class="btn btn-default btn-sm">Close</button>
-        <button id="btn-save-editor" class="btn btn-primary btn-sm">Save</button>
+        <button id="btn-cancel-editor" class="btn btn-default btn-sm" data-i18n="close">Close</button>
+        <button id="btn-save-editor" class="btn btn-primary btn-sm" data-i18n="btn_save">Save</button>
       </div>
     </div>
   </div>
