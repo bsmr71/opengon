@@ -187,7 +187,37 @@ func (a *App) ClearLogs()                  { a.svcMgr.ClearLogs() }
 // --- Sites, Quick-Create & VHosts ---
 
 func (a *App) GetSites() ([]vhost.Site, error) {
-	return a.vhostMgr.ListSites()
+	sites, err := a.vhostMgr.ListSites()
+	if err != nil {
+		return nil, err
+	}
+	for i := range sites {
+		sites[i].DevRunning = a.toolsMgr.IsSiteDevRunning(sites[i].Name)
+	}
+	return sites, nil
+}
+
+func (a *App) SetSiteProxyPort(siteName string, port int) error {
+	if err := a.vhostMgr.SetSiteProxyPort(siteName, port); err != nil {
+		return err
+	}
+	_, _ = a.vhostMgr.SyncAll()
+	for _, s := range a.svcMgr.List() {
+		if s.ID == "nginx" && s.Status == service.StatusRunning {
+			_ = a.svcMgr.Restart("nginx")
+			break
+		}
+	}
+	a.svcMgr.AppendLog("vhost", "info", fmt.Sprintf("Set proxy port for %s -> %d", siteName, port))
+	return nil
+}
+
+func (a *App) StartSiteDev(siteName, projectDir, command string) error {
+	return a.toolsMgr.StartSiteDev(siteName, projectDir, command)
+}
+
+func (a *App) StopSiteDev(siteName string) {
+	a.toolsMgr.StopSiteDev(siteName)
 }
 
 func (a *App) SetSitePHP(siteName, phpBin string) error {

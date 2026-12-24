@@ -130,6 +130,8 @@ export function SetAutorun(arg1:boolean):Promise<string>;
 
 export function SetSitePHP(arg1:string,arg2:string):Promise<void>;
 
+export function SetSiteProxyPort(arg1:string,arg2:number):Promise<void>;
+
 export function StartAllServices():Promise<Array<string>>;
 
 export function StartProc(arg1:string):Promise<void>;
@@ -138,6 +140,8 @@ export function StartService(arg1:string):Promise<void>;
 
 export function StartShareTunnel():Promise<string>;
 
+export function StartSiteDev(arg1:string,arg2:string,arg3:string):Promise<void>;
+
 export function StopAllServices():Promise<void>;
 
 export function StopProc(arg1:string):Promise<void>;
@@ -145,6 +149,8 @@ export function StopProc(arg1:string):Promise<void>;
 export function StopService(arg1:string):Promise<void>;
 
 export function StopShareTunnel():Promise<void>;
+
+export function StopSiteDev(arg1:string):Promise<void>;
 
 export function SyncVHosts():Promise<vhost.SyncResult>;
 

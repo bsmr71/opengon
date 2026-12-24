@@ -18,15 +18,18 @@ const hostsMarker = "# OpenGon Magic!"
 
 // Site represents a local project discovered in www/.
 type Site struct {
-	Name      string `json:"name"`
-	Domain    string `json:"domain"`
-	URL       string `json:"url"`
-	Path      string `json:"path"`
-	DocRoot   string `json:"docRoot"`
-	Framework string `json:"framework"` // "Laravel", "WordPress", "Node.js", "PHP", "Static"
-	HasSSL    bool   `json:"hasSSL"`
-	PHPBin    string `json:"phpBin"` // Optional per-project PHP binary override (.opengon-php)
-	HasEnv    bool   `json:"hasEnv"`
+	Name       string `json:"name"`
+	Domain     string `json:"domain"`
+	URL        string `json:"url"`
+	Path       string `json:"path"`
+	DocRoot    string `json:"docRoot"`
+	Framework  string `json:"framework"` // "Laravel", "WordPress", "Next.js", "Vite", "Node.js", "Python", "Go", "Rust", "Ruby", "Java", "PHP", "Static"
+	HasSSL     bool   `json:"hasSSL"`
+	PHPBin     string `json:"phpBin"`     // Optional per-project PHP binary override (.opengon-php)
+	ProxyPort  int    `json:"proxyPort"`  // Optional reverse proxy target port (.opengon-proxy) for Node/Python/Go/etc.
+	DevCommand string `json:"devCommand"` // Auto-detected dev server command (e.g. "npm run dev", "go run .")
+	DevRunning bool   `json:"devRunning"` // Populated at runtime by App
+	HasEnv     bool   `json:"hasEnv"`
 }
 
 // SyncResult reports the outcome of syncing VirtualHosts and hosts entries.
@@ -94,17 +97,23 @@ func (m *Manager) ListSites() ([]Site, error) {
 		if raw, err := os.ReadFile(filepath.Join(fullPath, ".opengon-php")); err == nil {
 			phpBin = strings.TrimSpace(string(raw))
 		}
+		proxyPort := 0
+		if raw, err := os.ReadFile(filepath.Join(fullPath, ".opengon-proxy")); err == nil {
+			fmt.Sscanf(strings.TrimSpace(string(raw)), "%d", &proxyPort)
+		}
 
 		sites = append(sites, Site{
-			Name:      name,
-			Domain:    domain,
-			URL:       url,
-			Path:      fullPath,
-			DocRoot:   docRoot,
-			Framework: framework,
-			HasSSL:    cfg.SSLEnabled,
-			PHPBin:    phpBin,
-			HasEnv:    fileExists(filepath.Join(fullPath, ".env")),
+			Name:       name,
+			Domain:     domain,
+			URL:        url,
+			Path:       fullPath,
+			DocRoot:    docRoot,
+			Framework:  framework,
+			HasSSL:     cfg.SSLEnabled,
+			PHPBin:     phpBin,
+			ProxyPort:  proxyPort,
+			DevCommand: detectDevCommand(fullPath, framework, proxyPort),
+			HasEnv:     fileExists(filepath.Join(fullPath, ".env")),
 		})
 	}
 
@@ -124,6 +133,17 @@ func (m *Manager) SetSitePHP(siteName, phpBin string) error {
 		return nil
 	}
 	return os.WriteFile(overridePath, []byte(strings.TrimSpace(phpBin)+"\n"), 0o644)
+}
+
+// SetSiteProxyPort saves (or clears) a reverse proxy port in <project>/.opengon-proxy for Node/Python/Go/Ruby/Java apps.
+func (m *Manager) SetSiteProxyPort(siteName string, port int) error {
+	cfg := m.cfgMgr.Get()
+	proxyPath := filepath.Join(cfg.WWWDir, siteName, ".opengon-proxy")
+	if port <= 0 || port > 65535 {
+		_ = os.Remove(proxyPath)
+		return nil
+	}
+	return os.WriteFile(proxyPath, []byte(fmt.Sprintf("%d\n", port)), 0o644)
 }
 
 // CreateQuickSite scaffolds a new local project in www/<name>.
@@ -160,6 +180,51 @@ func (m *Manager) CreateQuickSite(name, template string) (Site, error) {
 		if err := os.WriteFile(filepath.Join(projectDir, "index.html"), []byte(content), 0o644); err != nil {
 			return Site{}, err
 		}
+	case "python":
+		content := fmt.Sprintf(`from http.server import HTTPServer, BaseHTTPRequestHandler
+import json
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        body = json.dumps({"app": %q, "language": "Python", "powered_by": "OpenGon"}, indent=2)
+        self.wfile.write(body.encode())
+
+if __name__ == "__main__":
+    print("Running %s on http://127.0.0.1:8000")
+    HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+`, clean, clean)
+		if err := os.WriteFile(filepath.Join(projectDir, "app.py"), []byte(content), 0o644); err != nil {
+			return Site{}, err
+		}
+		_ = os.WriteFile(filepath.Join(projectDir, ".opengon-proxy"), []byte("8000\n"), 0o644)
+	case "go":
+		mod := fmt.Sprintf("module %s\n\ngo 1.22\n", clean)
+		mainGo := fmt.Sprintf(`package main
+
+import (
+	"fmt"
+	"net/http"
+)
+
+func main() {
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprintf(w, "<h1>%s</h1><p>Go web server running via OpenGon Reverse Proxy!</p>")
+	})
+	fmt.Println("Listening on http://127.0.0.1:8080")
+	http.ListenAndServe("127.0.0.1:8080", nil)
+}
+`, clean)
+		if err := os.WriteFile(filepath.Join(projectDir, "go.mod"), []byte(mod), 0o644); err != nil {
+			return Site{}, err
+		}
+		if err := os.WriteFile(filepath.Join(projectDir, "main.go"), []byte(mainGo), 0o644); err != nil {
+			return Site{}, err
+		}
+		_ = os.WriteFile(filepath.Join(projectDir, ".opengon-proxy"), []byte("8080\n"), 0o644)
 	case "api":
 		content := fmt.Sprintf(`<?php
 header('Content-Type: application/json');
@@ -334,7 +399,31 @@ func detectProject(dir string) (string, string) {
 	if fileExists(filepath.Join(dir, "wp-config.php")) || dirExists(filepath.Join(dir, "wp-includes")) {
 		return dir, "WordPress"
 	}
+	if fileExists(filepath.Join(dir, "go.mod")) {
+		return dir, "Go"
+	}
+	if fileExists(filepath.Join(dir, "Cargo.toml")) {
+		return dir, "Rust"
+	}
+	if fileExists(filepath.Join(dir, "manage.py")) {
+		return dir, "Django"
+	}
+	if fileExists(filepath.Join(dir, "requirements.txt")) || fileExists(filepath.Join(dir, "pyproject.toml")) || fileExists(filepath.Join(dir, "app.py")) || fileExists(filepath.Join(dir, "main.py")) {
+		return dir, "Python"
+	}
+	if fileExists(filepath.Join(dir, "Gemfile")) {
+		return dir, "Ruby"
+	}
+	if fileExists(filepath.Join(dir, "pom.xml")) || fileExists(filepath.Join(dir, "build.gradle")) {
+		return dir, "Java"
+	}
 	if fileExists(filepath.Join(dir, "package.json")) {
+		if fileExists(filepath.Join(dir, "next.config.js")) || fileExists(filepath.Join(dir, "next.config.mjs")) || fileExists(filepath.Join(dir, "next.config.ts")) {
+			return dir, "Next.js"
+		}
+		if fileExists(filepath.Join(dir, "vite.config.js")) || fileExists(filepath.Join(dir, "vite.config.ts")) {
+			return dir, "Vite"
+		}
 		return dir, "Node.js"
 	}
 	if fileExists(filepath.Join(dir, "index.php")) {
@@ -344,6 +433,35 @@ func detectProject(dir string) (string, string) {
 		return publicDir, "PHP"
 	}
 	return dir, "Static"
+}
+
+func detectDevCommand(dir, framework string, port int) string {
+	switch framework {
+	case "Next.js", "Vite", "Node.js":
+		return "npm run dev"
+	case "Django":
+		p := port
+		if p == 0 {
+			p = 8000
+		}
+		return fmt.Sprintf("python manage.py runserver 127.0.0.1:%d", p)
+	case "Python":
+		if fileExists(filepath.Join(dir, "app.py")) {
+			return "python app.py"
+		}
+		if fileExists(filepath.Join(dir, "main.py")) {
+			return "python main.py"
+		}
+		return "python -m http.server 8000"
+	case "Go":
+		return "go run ."
+	case "Rust":
+		return "cargo run"
+	case "Ruby":
+		return "bundle exec rails server"
+	default:
+		return ""
+	}
 }
 
 // SiteFastCGIPort returns a deterministic local FastCGI port (9100..9499) for a custom per-site PHP binary.
@@ -359,12 +477,6 @@ func SiteFastCGIPort(phpBin string) int {
 
 func renderNginxVHost(s Site, cfg config.Config) string {
 	docRoot := filepath.ToSlash(s.DocRoot)
-	fastcgiTarget := "php_upstream"
-	if s.PHPBin != "" {
-		if p := SiteFastCGIPort(s.PHPBin); p > 0 {
-			fastcgiTarget = fmt.Sprintf("127.0.0.1:%d", p)
-		}
-	}
 	sslBlock := ""
 	if cfg.SSLEnabled {
 		certPath := filepath.ToSlash(filepath.Join(cfg.RootDir, "etc", "ssl", "opengon.crt"))
@@ -378,6 +490,34 @@ func renderNginxVHost(s Site, cfg config.Config) string {
     ssl_certificate "%s";
     ssl_certificate_key "%s";
 `, httpsPort, certPath, keyPath)
+		}
+	}
+
+	// Universal Reverse Proxy mode for Node.js, Python, Go, Rust, Ruby, Java apps!
+	if s.ProxyPort > 0 {
+		return fmt.Sprintf(`# Auto-generated by OpenGon (Universal Reverse Proxy -> 127.0.0.1:%d)
+server {
+    listen %d;
+%s    server_name %s *.%s;
+
+    location / {
+        proxy_pass http://127.0.0.1:%d;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+`, s.ProxyPort, cfg.HTTPPort, sslBlock, s.Domain, s.Domain, s.ProxyPort)
+	}
+
+	fastcgiTarget := "php_upstream"
+	if s.PHPBin != "" {
+		if p := SiteFastCGIPort(s.PHPBin); p > 0 {
+			fastcgiTarget = fmt.Sprintf("127.0.0.1:%d", p)
 		}
 	}
 	return fmt.Sprintf(`# Auto-generated by OpenGon

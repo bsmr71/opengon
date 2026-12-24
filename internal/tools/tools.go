@@ -31,16 +31,18 @@ type Manager struct {
 	pkgMgr   *packages.Manager
 	logFn    func(source, level, msg string)
 	procs    map[string]*exec.Cmd
+	siteDevs map[string]*exec.Cmd
 	adminer  *exec.Cmd
 	tunnel   *exec.Cmd
 }
 
 func NewManager(cfgMgr *config.Manager, pkgMgr *packages.Manager, logFn func(source, level, msg string)) *Manager {
 	m := &Manager{
-		cfgMgr: cfgMgr,
-		pkgMgr: pkgMgr,
-		logFn:  logFn,
-		procs:  make(map[string]*exec.Cmd),
+		cfgMgr:   cfgMgr,
+		pkgMgr:   pkgMgr,
+		logFn:    logFn,
+		procs:    make(map[string]*exec.Cmd),
+		siteDevs: make(map[string]*exec.Cmd),
 	}
 	m.ensureProcfile()
 	return m
@@ -429,7 +431,88 @@ func (m *Manager) StopShareTunnel() {
 	}
 }
 
-// StopAll terminates Adminer, Tunnel, and all Procfile processes on app exit.
+// --- Per-Site Dev Server Runner (Node.js, Python, Go, Rust, Ruby) ---
+
+func (m *Manager) IsSiteDevRunning(siteName string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	cmd, ok := m.siteDevs[siteName]
+	return ok && cmd != nil && cmd.Process != nil
+}
+
+func (m *Manager) StartSiteDev(siteName, projectDir, command string) error {
+	if strings.TrimSpace(command) == "" {
+		return fmt.Errorf("no dev command configured for %s", siteName)
+	}
+	m.mu.Lock()
+	if _, exists := m.siteDevs[siteName]; exists {
+		m.mu.Unlock()
+		return nil
+	}
+	m.mu.Unlock()
+
+	var cmd *exec.Cmd
+	if runtime.GOOS == "windows" {
+		cmd = exec.Command("cmd", "/C", command)
+	} else {
+		cmd = exec.Command("sh", "-c", command)
+	}
+	cmd.Dir = projectDir
+	cmdutil.HideWindow(cmd)
+
+	stdout, _ := cmd.StdoutPipe()
+	stderr, _ := cmd.StderrPipe()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+
+	m.mu.Lock()
+	m.siteDevs[siteName] = cmd
+	m.mu.Unlock()
+
+	m.log("dev:"+siteName, "info", fmt.Sprintf("Started `%s` (PID %d)", command, cmd.Process.Pid))
+
+	go func() {
+		sc := bufio.NewScanner(stdout)
+		for sc.Scan() {
+			m.log("dev:"+siteName, "info", sc.Text())
+		}
+	}()
+	go func() {
+		sc := bufio.NewScanner(stderr)
+		for sc.Scan() {
+			m.log("dev:"+siteName, "warn", sc.Text())
+		}
+	}()
+	go func() {
+		_ = cmd.Wait()
+		m.mu.Lock()
+		delete(m.siteDevs, siteName)
+		m.mu.Unlock()
+		m.log("dev:"+siteName, "info", "Dev server stopped")
+	}()
+	return nil
+}
+
+func (m *Manager) StopSiteDev(siteName string) {
+	m.mu.Lock()
+	cmd := m.siteDevs[siteName]
+	delete(m.siteDevs, siteName)
+	m.mu.Unlock()
+
+	if cmd != nil && cmd.Process != nil {
+		if runtime.GOOS == "windows" {
+			kill := exec.Command("taskkill", "/T", "/F", "/PID", fmt.Sprintf("%d", cmd.Process.Pid))
+			cmdutil.HideWindow(kill)
+			_ = kill.Run()
+		} else {
+			_ = cmd.Process.Kill()
+		}
+		m.log("dev:"+siteName, "info", "Stopped dev server")
+	}
+}
+
+// StopAll terminates Adminer, Tunnel, all Site Dev servers, and all Procfile processes on app exit.
 func (m *Manager) StopAll() {
 	m.StopShareTunnel()
 	m.mu.Lock()
@@ -442,6 +525,12 @@ func (m *Manager) StopAll() {
 			_ = cmd.Process.Kill()
 		}
 		delete(m.procs, name)
+	}
+	for name, cmd := range m.siteDevs {
+		if cmd != nil && cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
+		delete(m.siteDevs, name)
 	}
 	m.mu.Unlock()
 }

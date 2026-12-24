@@ -14,6 +14,9 @@ import {
   ClearLogs,
   GetSites,
   SetSitePHP,
+  SetSiteProxyPort,
+  StartSiteDev,
+  StopSiteDev,
   OpenInEditor,
   ReadSiteEnv,
   SaveSiteEnv,
@@ -218,19 +221,33 @@ async function loadSites() {
           ),
         ].join('');
 
+        const isNonPHP = ['Node.js', 'Next.js', 'Vite', 'Python', 'Django', 'Go', 'Rust', 'Ruby', 'Java'].includes(s.framework);
+        const runtimeControl = isNonPHP
+          ? `<input type="number" class="compact-select" style="width:92px;min-width:92px;font-size:11.5px;" placeholder="Proxy port" value="${s.proxyPort || ''}" data-site-proxy="${escapeHTML(s.name)}" title="Reverse proxy target port (e.g. 3000, 8000, 8080)" />
+             ${
+               s.devCommand
+                 ? s.devRunning
+                   ? `<button class="btn btn-danger-outline btn-sm" data-dev-stop="${escapeHTML(s.name)}">Stop</button>`
+                   : `<button class="btn btn-default btn-sm" data-dev-start="${escapeHTML(s.name)}" data-dev-dir="${escapeHTML(s.path)}" data-dev-cmd="${escapeHTML(s.devCommand)}" title="${escapeHTML(s.devCommand)}">Run</button>`
+                 : ''
+             }`
+          : `<select class="compact-select" style="min-width:110px;font-size:11.5px;" data-site-php="${escapeHTML(s.name)}" title="Per-project PHP version">
+              ${phpOpts}
+            </select>`;
+
         return `
         <div class="row-card">
           <div>
             <div class="row-title">
               <span>${escapeHTML(s.name)}</span>
               <span class="badge">${escapeHTML(s.framework)}</span>
+              ${s.proxyPort ? `<span class="badge">:${s.proxyPort}</span>` : ''}
+              ${s.devRunning ? `<span class="badge running">Running</span>` : ''}
             </div>
             <div class="row-sub">${escapeHTML(s.domain)} • ${escapeHTML(s.url)}</div>
           </div>
           <div class="row-actions" style="flex-wrap:wrap;justify-content:flex-end;">
-            <select class="compact-select" style="min-width:110px;font-size:11.5px;" data-site-php="${escapeHTML(s.name)}" title="Per-project PHP version">
-              ${phpOpts}
-            </select>
+            ${runtimeControl}
             ${
               s.framework === 'Laravel'
                 ? `<button class="btn btn-default btn-sm" data-artisan="migrate" data-path="${escapeHTML(s.path)}" title="php artisan migrate">Migrate</button>
@@ -292,6 +309,32 @@ async function loadSites() {
           await SetSitePHP(sel.dataset.sitePhp, sel.value);
           showToast(`Updated PHP for ${sel.dataset.sitePhp}`);
         } catch (err) { showToast(String(err), true); }
+      })
+    );
+    el.querySelectorAll('[data-site-proxy]').forEach((inp) =>
+      inp.addEventListener('change', async () => {
+        const port = parseInt(inp.value, 10) || 0;
+        try {
+          await SetSiteProxyPort(inp.dataset.siteProxy, port);
+          showToast(port > 0 ? `Proxying ${inp.dataset.siteProxy}.test -> :${port}` : `Cleared proxy for ${inp.dataset.siteProxy}`);
+          await loadSites();
+        } catch (err) { showToast(String(err), true); }
+      })
+    );
+    el.querySelectorAll('[data-dev-start]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        try {
+          await StartSiteDev(b.dataset.devStart, b.dataset.devDir, b.dataset.devCmd);
+          showToast(`Started dev server for ${b.dataset.devStart} (check Logs)`);
+          await loadSites();
+        } catch (err) { showToast(String(err), true); }
+      })
+    );
+    el.querySelectorAll('[data-dev-stop]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        await StopSiteDev(b.dataset.devStop);
+        showToast(`Stopped dev server for ${b.dataset.devStop}`);
+        await loadSites();
       })
     );
   } catch (err) {

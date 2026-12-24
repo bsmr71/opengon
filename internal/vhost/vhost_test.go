@@ -74,4 +74,11 @@ func TestVHostDetectionAndGeneration(t *testing.T) {
 	if !strings.Contains(nginxCustom, "fastcgi_pass 127.0.0.1:") {
 		t.Fatalf("expected dedicated fastcgi_pass port for custom PHP, got:\n%s", nginxCustom)
 	}
+
+	// Verify Universal Reverse Proxy (Node/Python/Go) generates proxy_pass + WebSocket Upgrade
+	proxySite := Site{Name: "pyapi", Domain: "pyapi.test", ProxyPort: 8000}
+	nginxProxy := renderNginxVHost(proxySite, cfg)
+	if !strings.Contains(nginxProxy, "proxy_pass http://127.0.0.1:8000;") || !strings.Contains(nginxProxy, "Upgrade $http_upgrade;") {
+		t.Fatalf("expected Nginx reverse proxy with WebSocket support, got:\n%s", nginxProxy)
+	}
 }

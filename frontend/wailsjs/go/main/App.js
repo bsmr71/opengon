@@ -238,6 +238,10 @@ export function SetSitePHP(arg1, arg2) {
   return window['go']['main']['App']['SetSitePHP'](arg1, arg2);
 }
 
+export function SetSiteProxyPort(arg1, arg2) {
+  return window['go']['main']['App']['SetSiteProxyPort'](arg1, arg2);
+}
+
 export function StartAllServices() {
   return window['go']['main']['App']['StartAllServices']();
 }
@@ -254,6 +258,10 @@ export function StartShareTunnel() {
   return window['go']['main']['App']['StartShareTunnel']();
 }
 
+export function StartSiteDev(arg1, arg2, arg3) {
+  return window['go']['main']['App']['StartSiteDev'](arg1, arg2, arg3);
+}
+
 export function StopAllServices() {
   return window['go']['main']['App']['StopAllServices']();
 }
@@ -268,6 +276,10 @@ export function StopService(arg1) {
 
 export function StopShareTunnel() {
   return window['go']['main']['App']['StopShareTunnel']();
+}
+
+export function StopSiteDev(arg1) {
+  return window['go']['main']['App']['StopSiteDev'](arg1);
 }
 
 export function SyncVHosts() {

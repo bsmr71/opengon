@@ -206,6 +206,23 @@ func (r *Router) handleHTTP(w http.ResponseWriter, req *http.Request) {
 		}
 	}
 
+	// Universal Reverse Proxy for Node.js, Python, Go, Rust, Ruby, Java sites (.opengon-proxy)
+	if matched != nil && matched.ProxyPort > 0 {
+		target, err := url.Parse(fmt.Sprintf("http://127.0.0.1:%d", matched.ProxyPort))
+		if err == nil {
+			rp := httputil.NewSingleHostReverseProxy(target)
+			orig := rp.Director
+			rp.Director = func(outReq *http.Request) {
+				origHost := outReq.Host
+				orig(outReq)
+				outReq.Host = origHost
+				outReq.Header.Set("X-Forwarded-Host", origHost)
+			}
+			rp.ServeHTTP(w, req)
+			return
+		}
+	}
+
 	docRoot := cfg.WWWDir
 	siteKey := "__root__"
 	sitePHP := ""

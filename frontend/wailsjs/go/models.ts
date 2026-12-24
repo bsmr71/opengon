@@ -435,6 +435,9 @@ export namespace vhost {
 	    framework: string;
 	    hasSSL: boolean;
 	    phpBin: string;
+	    proxyPort: number;
+	    devCommand: string;
+	    devRunning: boolean;
 	    hasEnv: boolean;
 	
 	    static createFrom(source: any = {}) {
@@ -451,6 +454,9 @@ export namespace vhost {
 	        this.framework = source["framework"];
 	        this.hasSSL = source["hasSSL"];
 	        this.phpBin = source["phpBin"];
+	        this.proxyPort = source["proxyPort"];
+	        this.devCommand = source["devCommand"];
+	        this.devRunning = source["devRunning"];
 	        this.hasEnv = source["hasEnv"];
 	    }
 	}

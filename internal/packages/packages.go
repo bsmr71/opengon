@@ -672,6 +672,16 @@ func (m *Manager) defaultCatalog() []PackageItem {
 				FileType:    "zip",
 			},
 			PackageItem{
+				ID:          "go-win",
+				Name:        "Go 1.24 (Portable x64)",
+				Version:     "1.24.2",
+				Category:    "runtime",
+				Description: "Official portable Go programming language toolchain for Windows.",
+				URL:         "https://go.dev/dl/go1.24.2.windows-amd64.zip",
+				DestSubdir:  filepath.Join("bin", "go"),
+				FileType:    "zip",
+			},
+			PackageItem{
 				ID:          "mailpit-win",
 				Name:        "Mailpit (Local Mail Catcher)",
 				Category:    "tool",
