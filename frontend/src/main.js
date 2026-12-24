@@ -17,6 +17,7 @@ import {
   SetSiteProxyPort,
   StartSiteDev,
   StopSiteDev,
+  SmartOpenSite,
   OpenInEditor,
   ReadSiteEnv,
   SaveSiteEnv,
@@ -257,15 +258,31 @@ async function loadSites() {
             ${s.hasEnv ? `<button class="btn btn-default btn-sm" data-edit-env="${escapeHTML(s.path)}">.env</button>` : ''}
             <button class="btn btn-default btn-sm" data-open-code="${escapeHTML(s.path)}">Code</button>
             <button class="btn btn-default btn-sm" data-open-dir="${escapeHTML(s.path)}">Folder</button>
-            <button class="btn btn-primary btn-sm" data-open-url="${escapeHTML(s.url)}">Open</button>
+            <button class="btn btn-primary btn-sm" data-smart-open="${escapeHTML(s.name)}">Open</button>
           </div>
         </div>
       `;
       })
       .join('');
 
-    el.querySelectorAll('[data-open-url]').forEach((b) =>
-      b.addEventListener('click', () => OpenURL(b.dataset.openUrl))
+    el.querySelectorAll('[data-smart-open]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const name = b.dataset.smartOpen;
+        const orig = b.textContent;
+        b.disabled = true;
+        b.textContent = 'Starting...';
+        showToast(`Preparing ${name}.test (Windows may ask permission to update hosts)...`);
+        try {
+          await SmartOpenSite(name);
+          renderServices(await GetServices());
+          await loadSites();
+        } catch (err) {
+          showToast(String(err), true);
+        } finally {
+          b.disabled = false;
+          b.textContent = orig;
+        }
+      })
     );
     el.querySelectorAll('[data-open-dir]').forEach((b) =>
       b.addEventListener('click', () => OpenFolder(b.dataset.openDir))
@@ -607,6 +624,7 @@ $('#btn-toggle-all').addEventListener('click', async () => {
     await StopAllServices();
     showToast('All services stopped');
   } else {
+    showToast('Starting services & syncing *.test hosts (Windows may ask permission)...');
     const errs = (await StartAllServices()) || [];
     showToast(errs.length ? errs[0] : 'Services started!', !!errs.length);
   }
@@ -627,6 +645,7 @@ $('#btn-rescan').addEventListener('click', async () => {
 });
 
 async function doSyncVHosts() {
+  showToast('Syncing *.test domains to hosts (Windows may ask permission)...');
   try {
     const res = await SyncVHosts();
     showToast(res.hostsMessage, !res.hostsUpdated && currentConfig.autoVirtualHosts);
@@ -761,6 +780,26 @@ function openCreateModal() {
 $('#btn-quick-create').addEventListener('click', openCreateModal);
 $('#btn-sites-new').addEventListener('click', openCreateModal);
 $('#btn-cancel-create').addEventListener('click', () => $('#modal-create').classList.add('hidden'));
+let lastCreatedSite = null;
+$('#btn-created-dismiss')?.addEventListener('click', () => $('#site-created-banner')?.classList.add('hidden'));
+$('#btn-created-open')?.addEventListener('click', async () => {
+  if (!lastCreatedSite) return;
+  showToast(`Starting server & opening ${lastCreatedSite.url}...`);
+  try {
+    await SmartOpenSite(lastCreatedSite.name);
+    renderServices(await GetServices());
+    await loadSites();
+  } catch (err) { showToast(String(err), true); }
+});
+$('#btn-created-folder')?.addEventListener('click', () => {
+  if (lastCreatedSite) OpenFolder(lastCreatedSite.path);
+});
+$('#btn-created-code')?.addEventListener('click', async () => {
+  if (!lastCreatedSite) return;
+  try { await OpenInEditor(lastCreatedSite.path); }
+  catch (err) { showToast(String(err), true); }
+});
+
 $('#btn-confirm-create').addEventListener('click', async () => {
   const name = $('#new-site-name').value.trim();
   if (!name) return showToast('Enter a project name', true);
@@ -778,8 +817,13 @@ $('#btn-confirm-create').addEventListener('click', async () => {
       }
     }
     $('#modal-create').classList.add('hidden');
-    showToast(`Created ${site.name}!`);
+    lastCreatedSite = site;
+    switchTab('sites');
     await loadSites();
+    $('#created-title').textContent = `Project "${site.name}" created!`;
+    $('#created-desc').textContent = `${site.path} • ${site.url} — Click "Run & Open" to start and launch it in your browser.`;
+    $('#site-created-banner')?.classList.remove('hidden');
+    showToast(`Created ${site.name}!`);
   } catch (err) {
     showToast(String(err), true);
   } finally {

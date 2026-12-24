@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -68,14 +70,12 @@ func NewApp() *App {
 	}
 
 	app.wwwWatch = watcher.NewWatcher(cfgMgr, func() {
-		if app.cfgMgr.Get().AutoVirtualHosts {
-			res, err := app.vhostMgr.SyncAll()
-			if err == nil {
-				app.svcMgr.AppendLog("watcher", "info", fmt.Sprintf("Detected www/ change — synced %d site(s)", res.SitesCount))
-			}
+		// Only regenerate local vhost config files in background — never pop up surprise UAC prompts!
+		if res, err := app.vhostMgr.SyncConfigsOnly(); err == nil {
+			app.svcMgr.AppendLog("watcher", "info", fmt.Sprintf("Detected www/ change — updated %d site config(s)", res.SitesCount))
 		}
 		if app.ctx != nil {
-			sites, _ := app.vhostMgr.ListSites()
+			sites, _ := app.GetSites()
 			wailsRuntime.EventsEmit(app.ctx, "sites:updated", sites)
 		}
 	})
@@ -218,6 +218,60 @@ func (a *App) StartSiteDev(siteName, projectDir, command string) error {
 
 func (a *App) StopSiteDev(siteName string) {
 	a.toolsMgr.StopSiteDev(siteName)
+}
+
+// SmartOpenSite ensures the site's hosts entry, web server, and (if non-PHP) dev server are all running, then opens the site in the browser.
+func (a *App) SmartOpenSite(siteName string) error {
+	sites, err := a.GetSites()
+	if err != nil {
+		return err
+	}
+	var target *vhost.Site
+	for i := range sites {
+		if strings.EqualFold(sites[i].Name, siteName) {
+			target = &sites[i]
+			break
+		}
+	}
+	if target == nil {
+		return fmt.Errorf("site %q not found", siteName)
+	}
+
+	// 1. Sync vhosts & hosts (only triggers UAC if domain is missing)
+	if a.cfgMgr.Get().AutoVirtualHosts {
+		_, _ = a.vhostMgr.SyncAll()
+	}
+
+	// 2. Ensure a web server is running
+	webRunning := false
+	for _, s := range a.svcMgr.List() {
+		if s.Category == "web" && s.Status == service.StatusRunning {
+			webRunning = true
+			break
+		}
+	}
+	if !webRunning {
+		a.svcMgr.StartAll()
+	}
+
+	// 3. If it's a Node/Python/Go/Ruby/Rust site with a dev server, auto-start it!
+	if target.DevCommand != "" && !a.toolsMgr.IsSiteDevRunning(target.Name) {
+		if err := a.toolsMgr.StartSiteDev(target.Name, target.Path, target.DevCommand); err != nil {
+			return err
+		}
+		if target.ProxyPort > 0 {
+			for i := 0; i < 20; i++ {
+				conn, derr := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", target.ProxyPort), 80*time.Millisecond)
+				if derr == nil {
+					_ = conn.Close()
+					break
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+	}
+
+	return system.OpenBrowser(target.URL)
 }
 
 func (a *App) SetSitePHP(siteName, phpBin string) error {

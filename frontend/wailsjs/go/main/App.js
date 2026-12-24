@@ -242,6 +242,10 @@ export function SetSiteProxyPort(arg1, arg2) {
   return window['go']['main']['App']['SetSiteProxyPort'](arg1, arg2);
 }
 
+export function SmartOpenSite(arg1) {
+  return window['go']['main']['App']['SmartOpenSite'](arg1);
+}
+
 export function StartAllServices() {
   return window['go']['main']['App']['StartAllServices']();
 }

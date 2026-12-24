@@ -272,8 +272,8 @@ $app = %q;
 	return Site{Name: clean, Path: projectDir, DocRoot: projectDir}, nil
 }
 
-// SyncAll generates Nginx & Apache vhost files and attempts to sync the OS hosts file.
-func (m *Manager) SyncAll() (SyncResult, error) {
+// SyncConfigsOnly generates Nginx & Apache vhost config files without touching the OS hosts file (never triggers UAC).
+func (m *Manager) SyncConfigsOnly() (SyncResult, error) {
 	sites, err := m.ListSites()
 	if err != nil {
 		return SyncResult{}, err
@@ -287,7 +287,6 @@ func (m *Manager) SyncAll() (SyncResult, error) {
 	_ = os.MkdirAll(nginxDir, 0o755)
 	_ = os.MkdirAll(apacheDir, 0o755)
 
-	// Clean previously auto-generated configs
 	cleanAutoFiles(nginxDir, "auto.")
 	cleanAutoFiles(apacheDir, "auto.")
 
@@ -302,6 +301,18 @@ func (m *Manager) SyncAll() (SyncResult, error) {
 			res.ApacheWritten++
 		}
 	}
+	return res, nil
+}
+
+// SyncAll generates Nginx & Apache vhost files and attempts to sync the OS hosts file.
+func (m *Manager) SyncAll() (SyncResult, error) {
+	res, err := m.SyncConfigsOnly()
+	if err != nil {
+		return SyncResult{}, err
+	}
+
+	sites, _ := m.ListSites()
+	cfg := m.cfgMgr.Get()
 
 	if cfg.AutoVirtualHosts {
 		if err := syncHostsFile(sites); err != nil {

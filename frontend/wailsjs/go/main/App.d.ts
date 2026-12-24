@@ -132,6 +132,8 @@ export function SetSitePHP(arg1:string,arg2:string):Promise<void>;
 
 export function SetSiteProxyPort(arg1:string,arg2:number):Promise<void>;
 
+export function SmartOpenSite(arg1:string):Promise<void>;
+
 export function StartAllServices():Promise<Array<string>>;
 
 export function StartProc(arg1:string):Promise<void>;
