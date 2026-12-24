@@ -607,12 +607,32 @@ func (m *Manager) defaultCatalog() []PackageItem {
 				FileType:    "zip",
 			},
 			PackageItem{
+				ID:          "apache-win",
+				Name:        "Apache 2.4 (Portable x64)",
+				Version:     "2.4",
+				Category:    "web",
+				Description: "Portable Apache HTTP Server for Windows (Apache Lounge VS17) with full .htaccess support.",
+				URL:         "https://www.apachelounge.com/download/VS17/binaries/httpd-2.4.63-250207-win64-VS17.zip",
+				DestSubdir:  filepath.Join("bin", "apache"),
+				FileType:    "zip",
+			},
+			PackageItem{
 				ID:          "mariadb-win",
 				Name:        "MariaDB 11.4 LTS (Portable)",
 				Category:    "database",
 				Description: "Portable MariaDB SQL server (MySQL drop-in) with auto-init data dir.",
 				URL:         "https://archive.mariadb.org/mariadb-11.4.4/winx64-packages/mariadb-11.4.4-winx64.zip",
 				DestSubdir:  filepath.Join("bin", "mysql"),
+				FileType:    "zip",
+			},
+			PackageItem{
+				ID:          "postgres-win",
+				Name:        "PostgreSQL 17 (Portable x64)",
+				Version:     "17.4",
+				Category:    "database",
+				Description: "Official portable PostgreSQL 17 binaries for Windows with auto-initialized data directory.",
+				URL:         "https://get.enterprisedb.com/postgresql/postgresql-17.4-1-windows-x64-binaries.zip",
+				DestSubdir:  filepath.Join("bin", "postgres"),
 				FileType:    "zip",
 			},
 			PackageItem{
@@ -858,6 +878,27 @@ func (m *Manager) postInstall(id, destDir string) {
 				if _, err := os.Stat(dataDir); os.IsNotExist(err) {
 					m.log("info", "Initializing MariaDB data directory...")
 					cmd := exec.Command(path, "--datadir="+dataDir)
+					cmdutil.HideWindow(cmd)
+					_ = cmd.Run()
+				}
+				return filepath.SkipAll
+			}
+			return nil
+		})
+	}
+
+	// Auto-initialize PostgreSQL data directory (user: postgres, trust local)
+	if id == "postgres-win" {
+		_ = filepath.WalkDir(destDir, func(path string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			if strings.EqualFold(d.Name(), "initdb.exe") {
+				dataDir := filepath.Join(m.cfgMgr.Get().RootDir, "data", "postgres")
+				if _, err := os.Stat(filepath.Join(dataDir, "PG_VERSION")); os.IsNotExist(err) {
+					_ = os.MkdirAll(dataDir, 0o755)
+					m.log("info", "Initializing PostgreSQL data directory (user: postgres)...")
+					cmd := exec.Command(path, "-D", dataDir, "-U", "postgres", "-A", "trust", "-E", "UTF8")
 					cmdutil.HideWindow(cmd)
 					_ = cmd.Run()
 				}
