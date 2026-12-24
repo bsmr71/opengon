@@ -1,0 +1,7 @@
+build/bin
+node_modules
+frontend/dist
+*.syso
+*.exe~
+.DS_Store
+Thumbs.db

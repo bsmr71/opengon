@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenGon</title>
+</head>
+<body>
+  <div id="app">
+    <!-- Clean Native Top Toolbar -->
+    <header class="header">
+      <div class="brand">
+        <img src="/icon.png" class="brand-logo" alt="OpenGon" />
+        <span class="brand-name">OpenGon</span>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="home" data-i18n="tab_home">Home</button>
+        <button class="tab-btn" data-tab="sites" data-i18n="tab_sites">Sites</button>
+        <button class="tab-btn" data-tab="database" data-i18n="tab_database">Database</button>
+        <button class="tab-btn" data-tab="php" data-i18n="tab_php">PHP</button>
+        <button class="tab-btn" data-tab="tools" data-i18n="tab_tools">Tools</button>
+        <button class="tab-btn" data-tab="logs" data-i18n="tab_logs">Logs</button>
+      </nav>
+
+      <div class="row-actions">
+        <button id="btn-update-badge" class="btn btn-primary btn-sm hidden" title="Download latest OpenGon release"></button>
+        <button id="btn-lang" class="btn btn-subtle btn-sm" title="Switch English / Bahasa Indonesia">ID</button>
+        <button id="btn-theme" class="btn btn-subtle btn-sm">Dark</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <main class="content">
+      <!-- TAB 1: HOME -->
+      <section id="tab-home" class="tab-panel active">
+        <!-- First-run Onboarding Banner (auto-shown when core runtimes are missing) -->
+        <div id="onboarding-banner" class="surface card hidden" style="margin-bottom:12px;border-color:var(--accent);">
+          <div class="row-actions" style="justify-content:space-between;flex-wrap:wrap;">
+            <div>
+              <div class="fw-600" data-i18n="onboarding_title">Fresh machine detected — Ready for 1-Click Setup</div>
+              <div class="muted" style="margin:2px 0 0;" data-i18n="onboarding_desc">Some core runtimes (PHP, Nginx, or MariaDB) are not installed yet. Install the portable stack into C:\opengon\bin with 1 click.</div>
+            </div>
+            <button id="btn-onboarding-install" class="btn btn-primary btn-sm" data-i18n="install_stack">Install Recommended Stack</button>
+          </div>
+          <div id="home-dl-wrap" class="dl-progress-wrap hidden">
+            <div class="row-actions" style="justify-content:space-between;font-size:12px;margin-bottom:4px;">
+              <span id="home-dl-label">Downloading...</span>
+              <span id="home-dl-pct">0%</span>
+            </div>
+            <div class="dl-bar"><div id="home-dl-fill" class="dl-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="action-bar surface">
+          <div class="row-actions">
+            <button id="btn-toggle-all" class="btn btn-primary" data-i18n="start_all">Start All</button>
+            <select id="quick-webserver" class="compact-select" title="Active Web Server">
+              <option value="nginx">Nginx (FastCGI)</option>
+              <option value="apache">Apache (.htaccess)</option>
+              <option value="php-server">PHP Router</option>
+            </select>
+          </div>
+          <div class="row-actions">
+            <button id="btn-web" class="btn btn-default btn-sm" data-i18n="web">Web</button>
+            <button id="btn-db" class="btn btn-default btn-sm" data-i18n="database">Database</button>
+            <button id="btn-terminal" class="btn btn-default btn-sm" data-i18n="terminal">Terminal</button>
+            <button id="btn-root" class="btn btn-default btn-sm" data-i18n="root">Root</button>
+            <button id="btn-quick-create" class="btn btn-default btn-sm" data-i18n="new_app">+ New App</button>
+          </div>
+        </div>
+
+        <div class="section-row">
+          <h2 data-i18n="services">Services</h2>
+          <div class="row-actions">
+            <button id="btn-toggle-uninstalled" class="link-btn" data-i18n="show_all">Show all</button>
+            <button id="btn-rescan" class="link-btn" data-i18n="rescan">Rescan</button>
+          </div>
+        </div>
+        <div id="services-list" class="surface list-group"></div>
+      </section>
+
+      <!-- TAB 2: SITES -->
+      <section id="tab-sites" class="tab-panel">
+        <div class="section-row">
+          <h2 data-i18n="local_sites">Local Sites</h2>
+          <div class="row-actions">
+            <button id="btn-sync-vhosts-top" class="btn btn-default btn-sm" data-i18n="sync_hosts">Sync Hosts</button>
+            <button id="btn-sites-new" class="btn btn-primary btn-sm" data-i18n="new_app">+ New App</button>
+          </div>
+        </div>
+        <div id="sites-list" class="surface list-group"></div>
+      </section>
+
+      <!-- TAB 3: DATABASE STUDIO -->
+      <section id="tab-database" class="tab-panel">
+        <!-- Session Manager -->
+        <div id="dbs-view-sessions">
+          <div class="section-row">
+            <h2 data-i18n="session_manager">Session Manager</h2>
+            <div class="row-actions">
+              <button id="btn-dbs-heidi" class="btn btn-default btn-sm" data-i18n="open_heidisql">Open HeidiSQL</button>
+              <button id="btn-dbs-adminer" class="btn btn-default btn-sm" data-i18n="open_adminer">Open Adminer</button>
+            </div>
+          </div>
+
+          <div class="db-session-layout">
+            <div class="surface db-session-list-pane">
+              <input type="text" id="sess-filter" placeholder="Filter sessions..." style="margin-bottom:8px;" />
+              <div id="sess-list" class="db-items"></div>
+              <div class="row-actions" style="margin-top:8px;">
+                <button id="btn-sess-new" class="btn btn-default btn-sm" style="flex:1;">New</button>
+                <button id="btn-sess-del" class="btn btn-danger-outline btn-sm">Delete</button>
+              </div>
+            </div>
+
+            <div class="surface card">
+              <div class="form-grid">
+                <label>
+                  <span>Session Name</span>
+                  <input type="text" id="sess-name" placeholder="OpenGon.MySQL" />
+                </label>
+                <label>
+                  <span>Database Engine</span>
+                  <select id="sess-driver">
+                    <option value="mysql">MySQL / MariaDB (TCP/IP)</option>
+                    <option value="postgres">PostgreSQL (TCP/IP)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Hostname / IP</span>
+                  <input type="text" id="sess-host" value="127.0.0.1" />
+                </label>
+                <label>
+                  <span>Port</span>
+                  <input type="number" id="sess-port" value="3306" />
+                </label>
+                <label>
+                  <span>User</span>
+                  <input type="text" id="sess-user" value="root" />
+                </label>
+                <label>
+                  <span>Password</span>
+                  <input type="password" id="sess-pass" placeholder="Optional" />
+                </label>
+              </div>
+              <div class="form-grid" style="margin-top:10px;">
+                <label>
+                  <span>Default Database</span>
+                  <input type="text" id="sess-db" placeholder="Leave blank for all" />
+                </label>
+                <label>
+                  <span>Comment</span>
+                  <input type="text" id="sess-comment" placeholder="Optional notes" />
+                </label>
+              </div>
+              <div class="row-actions" style="margin-top:16px; justify-content:flex-end;">
+                <button id="btn-sess-save" class="btn btn-default btn-sm">Save</button>
+                <button id="btn-sess-open" class="btn btn-primary btn-sm">Open</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Database Explorer -->
+        <div id="dbs-view-explorer" class="hidden">
+          <div class="surface db-conn-bar">
+            <div class="row-actions">
+              <button id="btn-dbs-back" class="btn btn-default btn-sm">Sessions</button>
+              <span id="dbs-session-badge" class="fw-600"></span>
+              <span id="dbs-meta" class="muted" style="margin:0;"></span>
+            </div>
+            <div class="row-actions">
+              <button id="btn-dbs-export" class="btn btn-default btn-sm" title="Export selected database to .sql">Export .sql</button>
+              <button id="btn-dbs-import" class="btn btn-default btn-sm" title="Import .sql into selected database">Import .sql</button>
+              <button id="btn-dbs-newdb" class="btn btn-default btn-sm">+ Database</button>
+              <button id="btn-dbs-refresh" class="btn btn-default btn-sm">Refresh</button>
+            </div>
+          </div>
+
+          <div class="db-studio-layout">
+            <div class="surface db-sidebar">
+              <input type="text" id="dbs-filter" placeholder="Filter databases..." style="margin-bottom:8px;" />
+              <div class="db-pane-title">Databases</div>
+              <div id="dbs-list" class="db-items"></div>
+              <div class="db-pane-title" style="margin-top:8px;">Tables</div>
+              <div id="dbs-tables" class="db-items"><div class="muted" style="padding:6px;">Select a database</div></div>
+            </div>
+
+            <div class="db-workspace">
+              <div class="row-actions" style="justify-content:space-between;">
+                <div class="subtabs">
+                  <button class="subtab-btn db-subtab active" data-dbtab="overview">Databases</button>
+                  <button class="subtab-btn db-subtab" data-dbtab="data">Data</button>
+                  <button class="subtab-btn db-subtab" data-dbtab="structure">Structure</button>
+                  <button class="subtab-btn db-subtab" data-dbtab="query">Query</button>
+                </div>
+                <button id="btn-dbs-run" class="btn btn-primary btn-sm hidden">Run SQL (Ctrl+Enter)</button>
+              </div>
+
+              <div id="dbs-query-wrap" class="surface db-query-box hidden">
+                <textarea id="dbs-sql" class="code-editor" rows="4" placeholder="SELECT * FROM users LIMIT 100;"></textarea>
+              </div>
+
+              <div class="surface db-result-wrap">
+                <div id="dbs-result" class="db-result-empty">Loading...</div>
+              </div>
+
+              <div class="surface db-sql-log" id="dbs-sqllog"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PHP & RUNTIMES -->
+      <section id="tab-php" class="tab-panel">
+        <div class="surface card">
+          <div class="form-grid">
+            <label>
+              <span>Active PHP Version</span>
+              <select id="select-php"></select>
+            </label>
+            <label>
+              <span>Active Node.js Version</span>
+              <select id="select-node"></select>
+            </label>
+          </div>
+          <div class="row-actions" style="margin-top:12px; justify-content:space-between;">
+            <span id="php-ini-path" class="muted" style="margin:0;"></span>
+            <button id="btn-edit-phpini" class="btn btn-default btn-sm">Edit php.ini</button>
+          </div>
+        </div>
+
+        <div class="section-row" style="margin-top:16px;">
+          <h2>PHP Extensions</h2>
+          <input type="text" id="ext-search" placeholder="Filter extensions..." style="width:190px;" />
+        </div>
+        <div id="php-ext-grid" class="ext-grid"></div>
+      </section>
+
+      <!-- TAB 5: TOOLS & PREFERENCES -->
+      <section id="tab-tools" class="tab-panel">
+        <div class="section-row">
+          <h2>Tools</h2>
+          <span id="os-badge" class="muted" style="margin:0;"></span>
+        </div>
+
+        <div class="surface card">
+          <div class="tools-row">
+            <button id="btn-enable-https" class="btn btn-primary btn-sm" data-i18n="enable_https">Enable HTTPS (1-Click)</button>
+            <button id="btn-gen-ssl" class="btn btn-default btn-sm" data-i18n="gen_ssl">Generate SSL</button>
+            <button id="btn-trust-ssl" class="btn btn-default btn-sm" data-i18n="trust_ssl">Trust SSL CA</button>
+            <button id="btn-sync-vhosts" class="btn btn-default btn-sm" data-i18n="sync_vhosts">Sync VHosts</button>
+            <button id="btn-add-path" class="btn btn-default btn-sm" data-i18n="add_path">Add to PATH</button>
+            <button id="btn-autorun-on" class="btn btn-default btn-sm" data-i18n="enable_autorun">Enable Autorun</button>
+            <button id="btn-edit-hosts" class="btn btn-default btn-sm" data-i18n="edit_hosts">Edit hosts</button>
+            <button id="btn-start-share" class="btn btn-default btn-sm" data-i18n="start_tunnel">Start Tunnel</button>
+            <button id="btn-stop-share" class="btn btn-default btn-sm" data-i18n="stop_tunnel">Stop Tunnel</button>
+            <button id="btn-open-ssl" class="btn btn-default btn-sm" data-i18n="ssl_folder">SSL Folder</button>
+            <button id="btn-open-etc" class="btn btn-default btn-sm" data-i18n="config_folder">Config Folder</button>
+          </div>
+        </div>
+
+        <div class="surface card" style="margin-top:12px;">
+          <div class="row-actions" style="justify-content:space-between; flex-wrap:wrap;">
+            <div>
+              <div class="fw-600" data-i18n="stack_title">Portable Stack Installer</div>
+              <div class="muted" style="margin:2px 0 0;" data-i18n="stack_desc">Download PHP, Nginx, MariaDB, Composer &amp; Adminer into OpenGon/bin/.</div>
+            </div>
+            <button id="btn-install-stack" class="btn btn-primary btn-sm" data-i18n="install_stack">Install Recommended Stack</button>
+          </div>
+          <div id="dl-progress-wrap" class="dl-progress-wrap hidden">
+            <div class="row-actions" style="justify-content:space-between; font-size:12px; margin-bottom:4px;">
+              <span id="dl-label">Downloading...</span>
+              <span id="dl-pct">0%</span>
+            </div>
+            <div class="dl-bar"><div id="dl-fill" class="dl-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="surface card inline-row" style="margin-top:12px;">
+          <input type="text" id="db-name" placeholder="Quick create database name..." />
+          <input type="text" id="db-user" value="root" style="max-width:100px;" />
+          <input type="password" id="db-pass" placeholder="Password" style="max-width:120px;" />
+          <button id="btn-create-db" class="btn btn-default btn-sm">Create DB</button>
+        </div>
+
+        <details class="surface accordion" style="margin-top:12px;">
+          <summary>Quick Add Packages</summary>
+          <div class="row-actions" style="margin-top:10px; justify-content:space-between; flex-wrap:wrap;">
+            <div class="subtabs">
+              <button class="subtab-btn pkg-cat-btn active" data-pkgcat="php">PHP</button>
+              <button class="subtab-btn pkg-cat-btn" data-pkgcat="webdb">Web &amp; DB</button>
+              <button class="subtab-btn pkg-cat-btn" data-pkgcat="tools">Tools &amp; Node</button>
+              <button class="subtab-btn pkg-cat-btn" data-pkgcat="all">All</button>
+            </div>
+            <button id="btn-check-updates" class="btn btn-default btn-sm">Check Latest Versions</button>
+          </div>
+          <div id="packages-list" class="list-group" style="margin-top:10px;"></div>
+        </details>
+
+        <details class="surface accordion" style="margin-top:10px;">
+          <summary>Procfile Workers</summary>
+          <div style="margin-top:10px;">
+            <div id="proc-list" class="list-group" style="margin-bottom:10px;"></div>
+            <textarea id="proc-editor" class="code-editor" rows="5"></textarea>
+            <div style="margin-top:8px;">
+              <button id="btn-save-proc" class="btn btn-primary btn-sm">Save Procfile</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="surface accordion" style="margin-top:10px;">
+          <summary>Preferences &amp; Ports</summary>
+          <form id="settings-form" style="margin-top:12px;">
+            <div class="form-grid">
+              <label><span>Document Root (www)</span><input type="text" id="cfg-wwwDir" /></label>
+              <label><span>Domain Suffix</span><input type="text" id="cfg-domainSuffix" /></label>
+              <label>
+                <span>Web Server</span>
+                <select id="cfg-webServer">
+                  <option value="apache">Apache HTTP (.htaccess)</option>
+                  <option value="nginx">Nginx (FastCGI)</option>
+                  <option value="php-server">PHP Built-in Router</option>
+                </select>
+              </label>
+              <label><span>HTTP Port</span><input type="number" id="cfg-httpPort" /></label>
+              <label><span>HTTPS Port</span><input type="number" id="cfg-httpsPort" /></label>
+              <label><span>MySQL Port</span><input type="number" id="cfg-mysqlPort" /></label>
+              <label><span>PostgreSQL Port</span><input type="number" id="cfg-postgresPort" /></label>
+              <label><span>Redis Port</span><input type="number" id="cfg-redisPort" /></label>
+            </div>
+            <div class="checks">
+              <label class="check-row"><input type="checkbox" id="cfg-isolatedMode" /><span>Strict Isolated Mode (only use OpenGon/bin, ignore XAMPP &amp; system PATH)</span></label>
+              <label class="check-row"><input type="checkbox" id="cfg-autoVirtualHosts" /><span>Auto VirtualHosts (sync hosts file)</span></label>
+              <label class="check-row"><input type="checkbox" id="cfg-sslEnabled" /><span>Enable HTTPS URLs</span></label>
+              <label class="check-row"><input type="checkbox" id="cfg-autoStartAll" /><span>Auto-start services on launch</span></label>
+            </div>
+            <div style="margin-top:12px;">
+              <button type="submit" class="btn btn-primary btn-sm">Save Preferences</button>
+            </div>
+          </form>
+        </details>
+      </section>
+
+      <!-- TAB 6: LOGS -->
+      <section id="tab-logs" class="tab-panel">
+        <div class="section-row">
+          <h2>Logs</h2>
+          <button id="btn-clear-logs" class="link-btn">Clear</button>
+        </div>
+        <div id="logs-box" class="logs-box"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- New App Modal -->
+  <div id="modal-create" class="modal hidden">
+    <div class="modal-card surface">
+      <h3>New App</h3>
+      <p class="muted">Create a project folder inside <code>www/</code>.</p>
+      <label class="modal-field">
+        <span>Project Name</span>
+        <input type="text" id="new-site-name" placeholder="my-app" />
+      </label>
+      <label class="modal-field">
+        <span>Template</span>
+        <select id="new-site-tpl">
+          <option value="php">Blank PHP</option>
+          <option value="wordpress">WordPress (Latest)</option>
+          <option value="laravel">Laravel (Composer)</option>
+          <option value="codeigniter">CodeIgniter 4 (Composer)</option>
+          <option value="symfony">Symfony (Composer)</option>
+          <option value="vite">Vite (npm)</option>
+          <option value="html">Static HTML5</option>
+          <option value="api">PHP JSON API</option>
+        </select>
+      </label>
+      <label class="check-row" style="margin-top:8px;">
+        <input type="checkbox" id="new-site-createdb" checked />
+        <span>Auto-create MySQL database with the same name</span>
+      </label>
+      <div class="modal-actions">
+        <button id="btn-cancel-create" class="btn btn-default btn-sm">Cancel</button>
+        <button id="btn-confirm-create" class="btn btn-primary btn-sm">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Editor Modal -->
+  <div id="modal-editor" class="modal hidden">
+    <div class="modal-card surface" style="width:640px;">
+      <h3 id="editor-title">Edit File</h3>
+      <textarea id="file-editor" class="code-editor" rows="16"></textarea>
+      <div class="modal-actions">
+        <button id="btn-cancel-editor" class="btn btn-default btn-sm">Close</button>
+        <button id="btn-save-editor" class="btn btn-primary btn-sm">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,1234 @@
+import './style.css';
+import { applyI18n, getLang, t } from './i18n';
+import {
+  GetConfig,
+  SaveConfig,
+  GetServices,
+  RescanServices,
+  StartService,
+  StopService,
+  RestartService,
+  StartAllServices,
+  StopAllServices,
+  GetLogs,
+  ClearLogs,
+  GetSites,
+  SetSitePHP,
+  OpenInEditor,
+  ReadSiteEnv,
+  SaveSiteEnv,
+  RunArtisan,
+  CreateSite,
+  SyncVHosts,
+  GetVersions,
+  SetActiveRuntime,
+  GetPHPExtensions,
+  TogglePHPExtension,
+  ReadPHPIni,
+  SavePHPIni,
+  GetPackageCatalog,
+  RefreshPackageCatalog,
+  InstallPackage,
+  InstallRecommendedStack,
+  DBListSessions,
+  DBSaveSession,
+  DBDeleteSession,
+  LaunchHeidiSQL,
+  DBTestConnection,
+  DBListDatabases,
+  DBCreateDatabase,
+  DBDropDatabase,
+  DBListTables,
+  DBBrowseTable,
+  DBDescribeTable,
+  DBExecuteQuery,
+  DBExportDatabase,
+  DBImportSQL,
+  OpenDatabaseUI,
+  CreateDatabase,
+  GetProcfileText,
+  SaveProcfileText,
+  ListProcfile,
+  StartProc,
+  StopProc,
+  AddToPath,
+  StartShareTunnel,
+  StopShareTunnel,
+  ReadHostsFile,
+  SaveHostsFile,
+  GenerateSSL,
+  TrustSSLCA,
+  EnableHTTPS,
+  CheckAppUpdate,
+  SetAutorun,
+  GetSystemInfo,
+  OpenWeb,
+  OpenURL,
+  OpenRootFolder,
+  OpenFolder,
+  OpenSSLFolder,
+  OpenEtcFolder,
+  OpenTerminal,
+} from '../wailsjs/go/main/App';
+import { EventsOn } from '../wailsjs/runtime/runtime';
+
+let services = [];
+let currentConfig = {};
+let allPHPExts = [];
+let showAllServices = false;
+let editorMode = '';
+
+const $ = (sel) => document.querySelector(sel);
+
+function showToast(msg, isError = false) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.style.background = isError ? 'var(--red)' : 'var(--text)';
+  el.style.color = isError ? '#fff' : 'var(--surface)';
+  el.classList.remove('hidden');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function escapeHTML(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// --- Tabs ---
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+
+  if (tabName === 'sites') loadSites();
+  if (tabName === 'database') loadDBSessions();
+  if (tabName === 'php') loadPHP();
+  if (tabName === 'tools') {
+    loadPackages();
+    loadProcfile();
+  }
+  if (tabName === 'logs') loadLogs();
+}
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// --- Services ---
+function renderServices(list) {
+  services = list || [];
+  const anyRunning = services.some((s) => s.status === 'running');
+  const toggleBtn = $('#btn-toggle-all');
+  toggleBtn.textContent = anyRunning ? t('stop_all') : t('start_all');
+  toggleBtn.classList.toggle('btn-danger', anyRunning);
+  toggleBtn.classList.toggle('btn-primary', !anyRunning);
+
+  // Show first-run onboarding banner if core runtimes (php-server or mysql) are missing
+  const phpSvc = services.find((s) => s.id === 'php-server');
+  const dbSvc = services.find((s) => s.id === 'mysql');
+  const needsOnboarding = (phpSvc && phpSvc.status === 'not_installed') || (dbSvc && dbSvc.status === 'not_installed');
+  $('#onboarding-banner')?.classList.toggle('hidden', !needsOnboarding);
+
+  const visible = showAllServices
+    ? services
+    : services.filter((s) => s.status !== 'not_installed');
+
+  $('#btn-toggle-uninstalled').textContent = showAllServices
+    ? t('hide_uninstalled')
+    : `${t('show_all')} (${services.length})`;
+
+  const container = $('#services-list');
+  container.innerHTML = visible
+    .map((s) => {
+      const running = s.status === 'running';
+      const installed = s.status !== 'not_installed';
+      const sub = [s.port ? `Port ${s.port}` : '', s.pid ? `PID ${s.pid}` : '', s.version || 'Not installed']
+        .filter(Boolean)
+        .join(' • ');
+
+      return `
+        <div class="row-card">
+          <div>
+            <div class="row-title">
+              <span class="dot ${s.status}"></span>
+              <span>${escapeHTML(s.name)}</span>
+              ${running ? '<span class="badge running">Running</span>' : ''}
+            </div>
+            <div class="row-sub">${escapeHTML(sub)}</div>
+          </div>
+          <div class="row-actions">
+            ${
+              installed
+                ? running
+                  ? `<button class="btn btn-default btn-sm" data-action="restart" data-id="${s.id}">Restart</button>
+                     <button class="btn btn-danger-outline btn-sm" data-action="stop" data-id="${s.id}">Stop</button>`
+                  : `<button class="btn btn-default btn-sm" data-action="start" data-id="${s.id}">Start</button>`
+                : `<span class="badge">Not installed</span>`
+            }
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  container.querySelectorAll('button[data-action]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        if (btn.dataset.action === 'start') await StartService(btn.dataset.id);
+        if (btn.dataset.action === 'stop') await StopService(btn.dataset.id);
+        if (btn.dataset.action === 'restart') await RestartService(btn.dataset.id);
+        renderServices(await GetServices());
+      } catch (err) {
+        showToast(String(err), true);
+      }
+    });
+  });
+}
+
+$('#btn-toggle-uninstalled').addEventListener('click', () => {
+  showAllServices = !showAllServices;
+  renderServices(services);
+});
+
+let editorEnvPath = '';
+
+// --- Sites ---
+async function loadSites() {
+  try {
+    const [sites, phpVersions] = await Promise.all([GetSites(), GetVersions('php')]);
+    const el = $('#sites-list');
+    if (!sites || sites.length === 0) {
+      el.innerHTML = `<div class="card muted">No projects in <code>${escapeHTML(
+        currentConfig.wwwDir || 'www/'
+      )}</code> yet. Click <b>+ New App</b> to create one.</div>`;
+      return;
+    }
+    el.innerHTML = sites
+      .map((s) => {
+        const phpOpts = [
+          `<option value="" ${!s.phpBin ? 'selected' : ''}>Default PHP</option>`,
+          ...(phpVersions || []).map(
+            (v) =>
+              `<option value="${escapeHTML(v.path)}" ${
+                s.phpBin && s.phpBin.toLowerCase() === v.path.toLowerCase() ? 'selected' : ''
+              }>${escapeHTML(v.name)}</option>`
+          ),
+        ].join('');
+
+        return `
+        <div class="row-card">
+          <div>
+            <div class="row-title">
+              <span>${escapeHTML(s.name)}</span>
+              <span class="badge">${escapeHTML(s.framework)}</span>
+            </div>
+            <div class="row-sub">${escapeHTML(s.domain)} • ${escapeHTML(s.url)}</div>
+          </div>
+          <div class="row-actions" style="flex-wrap:wrap;justify-content:flex-end;">
+            <select class="compact-select" style="min-width:110px;font-size:11.5px;" data-site-php="${escapeHTML(s.name)}" title="Per-project PHP version">
+              ${phpOpts}
+            </select>
+            ${
+              s.framework === 'Laravel'
+                ? `<button class="btn btn-default btn-sm" data-artisan="migrate" data-path="${escapeHTML(s.path)}" title="php artisan migrate">Migrate</button>
+                   <button class="btn btn-default btn-sm" data-artisan="clear" data-path="${escapeHTML(s.path)}" title="php artisan optimize:clear">Clear</button>`
+                : ''
+            }
+            ${s.hasEnv ? `<button class="btn btn-default btn-sm" data-edit-env="${escapeHTML(s.path)}">.env</button>` : ''}
+            <button class="btn btn-default btn-sm" data-open-code="${escapeHTML(s.path)}">Code</button>
+            <button class="btn btn-default btn-sm" data-open-dir="${escapeHTML(s.path)}">Folder</button>
+            <button class="btn btn-primary btn-sm" data-open-url="${escapeHTML(s.url)}">Open</button>
+          </div>
+        </div>
+      `;
+      })
+      .join('');
+
+    el.querySelectorAll('[data-open-url]').forEach((b) =>
+      b.addEventListener('click', () => OpenURL(b.dataset.openUrl))
+    );
+    el.querySelectorAll('[data-open-dir]').forEach((b) =>
+      b.addEventListener('click', () => OpenFolder(b.dataset.openDir))
+    );
+    el.querySelectorAll('[data-open-code]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        try { await OpenInEditor(b.dataset.openCode); }
+        catch (err) { showToast(String(err), true); }
+      })
+    );
+    el.querySelectorAll('[data-edit-env]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        try {
+          editorMode = 'env';
+          editorEnvPath = b.dataset.editEnv;
+          $('#editor-title').textContent = `Edit .env (${editorEnvPath})`;
+          $('#file-editor').value = await ReadSiteEnv(editorEnvPath);
+          $('#modal-editor').classList.remove('hidden');
+        } catch (err) { showToast(String(err), true); }
+      })
+    );
+    el.querySelectorAll('[data-artisan]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const orig = b.textContent;
+        b.disabled = true;
+        b.textContent = '...';
+        try {
+          await RunArtisan(b.dataset.path, b.dataset.artisan);
+          showToast(`artisan ${b.dataset.artisan} completed!`);
+        } catch (err) {
+          showToast(String(err), true);
+        } finally {
+          b.disabled = false;
+          b.textContent = orig;
+        }
+      })
+    );
+    el.querySelectorAll('[data-site-php]').forEach((sel) =>
+      sel.addEventListener('change', async () => {
+        try {
+          await SetSitePHP(sel.dataset.sitePhp, sel.value);
+          showToast(`Updated PHP for ${sel.dataset.sitePhp}`);
+        } catch (err) { showToast(String(err), true); }
+      })
+    );
+  } catch (err) {
+    showToast(String(err), true);
+  }
+}
+
+// --- PHP & Runtimes (Simple Dropdowns + Extensions) ---
+async function loadPHP() {
+  const [phpList, nodeList] = await Promise.all([GetVersions('php'), GetVersions('node')]);
+  fillSelect('#select-php', phpList, 'No PHP found');
+  fillSelect('#select-node', nodeList, 'No Node.js found');
+
+  try {
+    const res = await GetPHPExtensions();
+    $('#php-ini-path').textContent = res.iniPath || '';
+    allPHPExts = res.extensions || [];
+    renderPHPExtensions($('#ext-search').value);
+  } catch (err) {
+    $('#php-ini-path').textContent = String(err);
+    $('#php-ext-grid').innerHTML = '';
+  }
+}
+
+function fillSelect(sel, list, emptyLabel) {
+  const el = $(sel);
+  if (!list || list.length === 0) {
+    el.innerHTML = `<option value="">${emptyLabel}</option>`;
+    return;
+  }
+  el.innerHTML = list
+    .map(
+      (v) =>
+        `<option value="${escapeHTML(v.path)}" ${v.active ? 'selected' : ''}>${escapeHTML(
+          v.name
+        )} — ${escapeHTML(v.version)}</option>`
+    )
+    .join('');
+}
+
+$('#select-php').addEventListener('change', async (e) => {
+  if (!e.target.value) return;
+  try {
+    currentConfig = await SetActiveRuntime('php', e.target.value);
+    showToast('Switched PHP version!');
+    await loadPHP();
+    renderServices(await GetServices());
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+$('#select-node').addEventListener('change', async (e) => {
+  if (!e.target.value) return;
+  try {
+    currentConfig = await SetActiveRuntime('node', e.target.value);
+    showToast('Switched Node.js version!');
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+function renderPHPExtensions(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const filtered = q ? allPHPExts.filter((e) => e.name.toLowerCase().includes(q)) : allPHPExts;
+  const el = $('#php-ext-grid');
+  el.innerHTML = filtered
+    .map(
+      (e) => `
+      <label class="ext-item ${e.enabled ? 'enabled' : ''}">
+        <input type="checkbox" data-ext="${escapeHTML(e.name)}" ${e.enabled ? 'checked' : ''} />
+        <span>${escapeHTML(e.name)}</span>
+      </label>
+    `
+    )
+    .join('');
+
+  el.querySelectorAll('input[data-ext]').forEach((cb) => {
+    cb.addEventListener('change', async () => {
+      try {
+        await TogglePHPExtension(cb.dataset.ext, cb.checked);
+        cb.closest('.ext-item').classList.toggle('enabled', cb.checked);
+        showToast(`${cb.dataset.ext} ${cb.checked ? 'enabled' : 'disabled'}`);
+      } catch (err) {
+        cb.checked = !cb.checked;
+        showToast(String(err), true);
+      }
+    });
+  });
+}
+
+$('#ext-search').addEventListener('input', (e) => renderPHPExtensions(e.target.value));
+
+// --- Packages & Procfile ---
+let cachedPackages = [];
+let activePkgCat = 'php';
+
+function matchPkgCat(p, cat) {
+  if (cat === 'all') return true;
+  if (cat === 'php') return p.id.startsWith('php-');
+  if (cat === 'webdb') return p.category === 'web' || p.category === 'database';
+  if (cat === 'tools') return !p.id.startsWith('php-') && p.category !== 'web' && p.category !== 'database';
+  return true;
+}
+
+function renderPackagesList(list) {
+  if (list) cachedPackages = list;
+  const filtered = cachedPackages.filter((p) => matchPkgCat(p, activePkgCat));
+  const el = $('#packages-list');
+  if (filtered.length === 0) {
+    el.innerHTML = `<div class="row-card muted">No packages in this category.</div>`;
+    return;
+  }
+  el.innerHTML = filtered
+    .map(
+      (p) => `
+      <div class="row-card">
+        <div>
+          <div class="row-title">
+            <span>${escapeHTML(p.name)}</span>
+            ${p.version ? `<span class="badge">${escapeHTML(p.version)}</span>` : ''}
+            ${p.installed ? '<span class="badge running">Installed</span>' : ''}
+          </div>
+          <div class="row-sub">${escapeHTML(p.description)}</div>
+        </div>
+        <button class="btn ${p.installed ? 'btn-default' : 'btn-primary'} btn-sm" data-install-pkg="${p.id}">
+          ${p.installed ? 'Reinstall' : 'Install'}
+        </button>
+      </div>
+    `
+    )
+    .join('');
+
+  el.querySelectorAll('[data-install-pkg]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Installing...';
+      try {
+        await InstallPackage(btn.dataset.installPkg);
+        showToast('Installed!');
+        renderPackagesList(await GetPackageCatalog());
+        renderServices(await GetServices());
+      } catch (err) {
+        showToast(String(err), true);
+        btn.disabled = false;
+        btn.textContent = 'Install';
+      }
+    });
+  });
+}
+
+document.querySelectorAll('.pkg-cat-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    activePkgCat = btn.dataset.pkgcat;
+    document.querySelectorAll('.pkg-cat-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    renderPackagesList();
+  });
+});
+
+let packagesRefreshedOnce = false;
+async function loadPackages() {
+  renderPackagesList(await GetPackageCatalog());
+  if (!packagesRefreshedOnce) {
+    packagesRefreshedOnce = true;
+    try {
+      const updated = await RefreshPackageCatalog();
+      renderPackagesList(updated);
+    } catch (_) {}
+  }
+}
+
+$('#btn-check-updates')?.addEventListener('click', async () => {
+  const btn = $('#btn-check-updates');
+  btn.disabled = true;
+  btn.textContent = 'Checking...';
+  try {
+    const updated = await RefreshPackageCatalog();
+    renderPackagesList(updated);
+    showToast('Updated package list from official sources!');
+  } catch (err) {
+    showToast(String(err), true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Check Latest Versions';
+  }
+});
+
+async function loadProcfile() {
+  const [text, entries] = await Promise.all([GetProcfileText(), ListProcfile()]);
+  $('#proc-editor').value = text || '';
+  const el = $('#proc-list');
+  if (!entries || entries.length === 0) {
+    el.innerHTML = `<div class="muted">No active workers yet. Add <code>name: command</code> below.</div>`;
+    return;
+  }
+  el.innerHTML = entries
+    .map(
+      (e) => `
+      <div class="row-card">
+        <div>
+          <div class="row-title"><span class="dot ${e.running ? 'running' : 'stopped'}"></span>${escapeHTML(e.name)}</div>
+          <div class="row-sub"><code>${escapeHTML(e.command)}</code></div>
+        </div>
+        ${
+          e.running
+            ? `<button class="btn btn-danger btn-sm" data-proc-stop="${escapeHTML(e.name)}">Stop</button>`
+            : `<button class="btn btn-primary btn-sm" data-proc-start="${escapeHTML(e.name)}">Start</button>`
+        }
+      </div>
+    `
+    )
+    .join('');
+
+  el.querySelectorAll('[data-proc-start]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try { await StartProc(b.dataset.procStart); await loadProcfile(); }
+      catch (err) { showToast(String(err), true); }
+    })
+  );
+  el.querySelectorAll('[data-proc-stop]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await StopProc(b.dataset.procStop);
+      await loadProcfile();
+    })
+  );
+}
+
+// --- Logs ---
+function appendLogLine(entry) {
+  const box = $('#logs-box');
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `
+    <span class="log-ts">${escapeHTML(entry.timestamp)}</span>
+    <span class="log-src">[${escapeHTML(entry.source)}]</span>
+    <span class="log-msg ${escapeHTML(entry.level)}">${escapeHTML(entry.message)}</span>
+  `;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function loadLogs() {
+  const list = (await GetLogs()) || [];
+  $('#logs-box').innerHTML = '';
+  list.forEach(appendLogLine);
+}
+
+// --- Config ---
+async function loadConfig() {
+  currentConfig = await GetConfig();
+  $('#cfg-wwwDir').value = currentConfig.wwwDir || '';
+  $('#cfg-domainSuffix').value = currentConfig.domainSuffix || '.test';
+  $('#cfg-webServer').value = currentConfig.webServer || 'php-server';
+  if ($('#quick-webserver')) $('#quick-webserver').value = currentConfig.webServer || 'php-server';
+  $('#cfg-httpPort').value = currentConfig.httpPort || 80;
+  $('#cfg-httpsPort').value = currentConfig.httpsPort || 443;
+  $('#cfg-mysqlPort').value = currentConfig.mysqlPort || 3306;
+  $('#cfg-postgresPort').value = currentConfig.postgresPort || 5432;
+  $('#cfg-redisPort').value = currentConfig.redisPort || 6379;
+  $('#cfg-isolatedMode').checked = !!currentConfig.isolatedMode;
+  $('#cfg-autoVirtualHosts').checked = !!currentConfig.autoVirtualHosts;
+  $('#cfg-sslEnabled').checked = !!currentConfig.sslEnabled;
+  $('#cfg-autoStartAll').checked = !!currentConfig.autoStartAll;
+}
+
+// --- Actions ---
+$('#btn-toggle-all').addEventListener('click', async () => {
+  const anyRunning = services.some((s) => s.status === 'running');
+  if (anyRunning) {
+    await StopAllServices();
+    showToast('All services stopped');
+  } else {
+    const errs = (await StartAllServices()) || [];
+    showToast(errs.length ? errs[0] : 'Services started!', !!errs.length);
+  }
+  renderServices(await GetServices());
+});
+
+$('#btn-web').addEventListener('click', () => OpenWeb());
+$('#btn-terminal').addEventListener('click', () => OpenTerminal());
+$('#btn-root').addEventListener('click', () => OpenRootFolder());
+$('#btn-db').addEventListener('click', () => switchTab('database'));
+$('#btn-dbs-adminer').addEventListener('click', async () => {
+  try { showToast('Opening Adminer in browser...'); await OpenDatabaseUI(); }
+  catch (err) { showToast(String(err), true); }
+});
+$('#btn-rescan').addEventListener('click', async () => {
+  renderServices(await RescanServices());
+  showToast('Rescanned');
+});
+
+async function doSyncVHosts() {
+  try {
+    const res = await SyncVHosts();
+    showToast(res.hostsMessage, !res.hostsUpdated && currentConfig.autoVirtualHosts);
+  } catch (err) {
+    showToast(String(err), true);
+  }
+}
+$('#btn-sync-vhosts').addEventListener('click', doSyncVHosts);
+$('#btn-sync-vhosts-top').addEventListener('click', doSyncVHosts);
+$('#btn-enable-https')?.addEventListener('click', async () => {
+  const btn = $('#btn-enable-https');
+  btn.disabled = true;
+  try {
+    const msg = await EnableHTTPS();
+    currentConfig = await GetConfig();
+    $('#cfg-sslEnabled').checked = !!currentConfig.sslEnabled;
+    showToast(msg);
+  } catch (err) {
+    showToast(String(err), true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+$('#btn-gen-ssl').addEventListener('click', async () => {
+  try { await GenerateSSL(); showToast('Local SSL certificates generated!'); }
+  catch (err) { showToast(String(err), true); }
+});
+$('#btn-trust-ssl').addEventListener('click', async () => {
+  try { showToast(await TrustSSLCA()); }
+  catch (err) { showToast(String(err), true); }
+});
+$('#btn-autorun-on').addEventListener('click', async () => {
+  try { showToast(await SetAutorun(true)); }
+  catch (err) { showToast(String(err), true); }
+});
+$('#btn-add-path').addEventListener('click', async () => {
+  try { showToast(await AddToPath()); }
+  catch (err) { showToast(String(err), true); }
+});
+$('#btn-start-share').addEventListener('click', async () => {
+  try { showToast(await StartShareTunnel()); }
+  catch (err) { showToast(String(err), true); }
+});
+$('#btn-stop-share').addEventListener('click', async () => {
+  await StopShareTunnel();
+  showToast('Tunnel stopped');
+});
+$('#btn-open-ssl').addEventListener('click', () => OpenSSLFolder());
+$('#btn-open-etc').addEventListener('click', () => OpenEtcFolder());
+
+$('#btn-create-db').addEventListener('click', async () => {
+  const name = $('#db-name').value.trim();
+  if (!name) return showToast('Enter a database name', true);
+  try {
+    await CreateDatabase(name, $('#db-user').value.trim(), $('#db-pass').value);
+    $('#db-name').value = '';
+    showToast(`Database "${name}" created!`);
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+$('#btn-save-proc').addEventListener('click', async () => {
+  try { await SaveProcfileText($('#proc-editor').value); showToast('Procfile saved'); await loadProcfile(); }
+  catch (err) { showToast(String(err), true); }
+});
+
+// File Editor Modal
+$('#btn-edit-phpini').addEventListener('click', async () => {
+  try {
+    editorMode = 'phpini';
+    $('#editor-title').textContent = 'Edit php.ini';
+    $('#file-editor').value = await ReadPHPIni();
+    $('#modal-editor').classList.remove('hidden');
+  } catch (err) { showToast(String(err), true); }
+});
+$('#btn-edit-hosts').addEventListener('click', async () => {
+  try {
+    editorMode = 'hosts';
+    $('#editor-title').textContent = 'Edit hosts';
+    $('#file-editor').value = await ReadHostsFile();
+    $('#modal-editor').classList.remove('hidden');
+  } catch (err) { showToast(String(err), true); }
+});
+$('#btn-cancel-editor').addEventListener('click', () => $('#modal-editor').classList.add('hidden'));
+$('#btn-save-editor').addEventListener('click', async () => {
+  try {
+    if (editorMode === 'phpini') await SavePHPIni($('#file-editor').value);
+    if (editorMode === 'hosts') await SaveHostsFile($('#file-editor').value);
+    if (editorMode === 'env' && editorEnvPath) await SaveSiteEnv(editorEnvPath, $('#file-editor').value);
+    $('#modal-editor').classList.add('hidden');
+    showToast('Saved!');
+  } catch (err) { showToast(String(err), true); }
+});
+
+$('#btn-clear-logs').addEventListener('click', async () => {
+  await ClearLogs();
+  $('#logs-box').innerHTML = '';
+});
+
+$('#settings-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    currentConfig = await SaveConfig({
+      ...currentConfig,
+      wwwDir: $('#cfg-wwwDir').value.trim(),
+      domainSuffix: $('#cfg-domainSuffix').value.trim() || '.test',
+      webServer: $('#cfg-webServer').value,
+      httpPort: parseInt($('#cfg-httpPort').value, 10) || 80,
+      httpsPort: parseInt($('#cfg-httpsPort').value, 10) || 443,
+      mysqlPort: parseInt($('#cfg-mysqlPort').value, 10) || 3306,
+      postgresPort: parseInt($('#cfg-postgresPort').value, 10) || 5432,
+      redisPort: parseInt($('#cfg-redisPort').value, 10) || 6379,
+      isolatedMode: $('#cfg-isolatedMode').checked,
+      autoVirtualHosts: $('#cfg-autoVirtualHosts').checked,
+      sslEnabled: $('#cfg-sslEnabled').checked,
+      autoStartAll: $('#cfg-autoStartAll').checked,
+    });
+    renderServices(await GetServices());
+    showToast('Preferences saved!');
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+// Quick Create Modal
+function openCreateModal() {
+  $('#new-site-name').value = '';
+  $('#modal-create').classList.remove('hidden');
+  $('#new-site-name').focus();
+}
+$('#btn-quick-create').addEventListener('click', openCreateModal);
+$('#btn-sites-new').addEventListener('click', openCreateModal);
+$('#btn-cancel-create').addEventListener('click', () => $('#modal-create').classList.add('hidden'));
+$('#btn-confirm-create').addEventListener('click', async () => {
+  const name = $('#new-site-name').value.trim();
+  if (!name) return showToast('Enter a project name', true);
+  const btn = $('#btn-confirm-create');
+  btn.disabled = true;
+  btn.textContent = 'Creating...';
+  try {
+    const site = await CreateSite(name, $('#new-site-tpl').value);
+    if ($('#new-site-createdb')?.checked) {
+      const dbName = name.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      if (dbName) {
+        try {
+          await CreateDatabase(dbName, 'root', '');
+        } catch (_) {}
+      }
+    }
+    $('#modal-create').classList.add('hidden');
+    showToast(`Created ${site.name}!`);
+    await loadSites();
+  } catch (err) {
+    showToast(String(err), true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create';
+  }
+});
+
+// Quick Web Server Switcher on Home
+$('#quick-webserver')?.addEventListener('change', async (e) => {
+  try {
+    currentConfig = await SaveConfig({ ...currentConfig, webServer: e.target.value });
+    $('#cfg-webServer').value = currentConfig.webServer;
+    showToast(`Web server set to ${e.target.value}`);
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+// Theme Toggle (Light default / Dark optional)
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.body.classList.toggle('theme-dark', isDark);
+  $('#btn-theme').textContent = isDark ? 'Light' : 'Dark';
+  localStorage.setItem('opengon-theme', isDark ? 'dark' : 'light');
+}
+$('#btn-theme').addEventListener('click', () => {
+  applyTheme(document.body.classList.contains('theme-dark') ? 'light' : 'dark');
+});
+applyTheme(localStorage.getItem('opengon-theme') || 'light');
+
+// Live Events
+EventsOn('services:updated', (list) => renderServices(list));
+EventsOn('services:log', (entry) => appendLogLine(entry));
+EventsOn('sites:updated', () => loadSites());
+
+// Full EN / ID Language Switcher
+function switchLanguage(lang) {
+  applyI18n(lang);
+  if ($('#btn-lang')) $('#btn-lang').textContent = lang === 'id' ? 'EN' : 'ID';
+  renderServices(services);
+}
+
+$('#btn-lang')?.addEventListener('click', () => {
+  switchLanguage(getLang() === 'en' ? 'id' : 'en');
+});
+switchLanguage(getLang());
+
+EventsOn('packages:progress', (p) => {
+  const targets = [
+    { wrap: $('#dl-progress-wrap'), lbl: $('#dl-label'), pct: $('#dl-pct'), fill: $('#dl-fill') },
+    { wrap: $('#home-dl-wrap'), lbl: $('#home-dl-label'), pct: $('#home-dl-pct'), fill: $('#home-dl-fill') },
+  ];
+  for (const tg of targets) {
+    if (!tg.wrap) continue;
+    tg.wrap.classList.remove('hidden');
+    tg.lbl.textContent = p.error ? `${p.name}: ${p.error}` : `${p.name} — ${p.stage}`;
+    tg.pct.textContent = `${p.percent || 0}%`;
+    tg.fill.style.width = `${p.percent || 0}%`;
+    if (p.done && !p.error) {
+      setTimeout(() => tg.wrap.classList.add('hidden'), 2600);
+    }
+  }
+});
+
+// 1-Click Install Recommended Stack (from Tools or Home Onboarding Banner)
+async function runRecommendedStackInstall(btn) {
+  if (!btn) return;
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Installing...';
+  try {
+    await InstallRecommendedStack();
+    showToast('Recommended portable stack installed!');
+    await loadPackages();
+    renderServices(await GetServices());
+  } catch (err) {
+    showToast(String(err), true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+$('#btn-install-stack')?.addEventListener('click', () => runRecommendedStackInstall($('#btn-install-stack')));
+$('#btn-onboarding-install')?.addEventListener('click', () => runRecommendedStackInstall($('#btn-onboarding-install')));
+
+// Background GitHub Release Update Checker
+(async () => {
+  try {
+    const upd = await CheckAppUpdate();
+    if (upd && upd.hasUpdate) {
+      const badge = $('#btn-update-badge');
+      if (badge) {
+        badge.textContent = `Update v${upd.latestVersion}`;
+        badge.classList.remove('hidden');
+        badge.addEventListener('click', () => OpenURL(upd.releaseUrl));
+      }
+    }
+  } catch (_) {}
+})();
+
+// --- Built-in Database Studio (HeidiSQL-style Session Manager + Explorer) ---
+let dbSessions = [];
+let selectedSessionId = '';
+let activeSession = null;
+let allDatabases = [];
+let activeDB = '';
+let activeTable = '';
+let activeDBTab = 'overview';
+
+function appendSQLLog(sql) {
+  const el = $('#dbs-sqllog');
+  if (!el || !sql) return;
+  const line = document.createElement('div');
+  const ts = new Date().toTimeString().slice(0, 8);
+  line.textContent = `[${ts}] ${sql}`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function getActiveConn() {
+  const s = activeSession || {};
+  return {
+    driver: s.driver || 'mysql',
+    host: s.host || '127.0.0.1',
+    port: s.port || (s.driver === 'postgres' ? 5432 : 3306),
+    user: s.user || (s.driver === 'postgres' ? 'postgres' : 'root'),
+    password: s.password || '',
+    database: activeDB || s.database || '',
+  };
+}
+
+async function loadDBSessions() {
+  dbSessions = (await DBListSessions()) || [];
+  renderSessionList($('#sess-filter')?.value || '');
+  if (!selectedSessionId && dbSessions.length > 0) {
+    selectSession(dbSessions[0]);
+  }
+}
+
+function renderSessionList(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const filtered = q ? dbSessions.filter((s) => s.name.toLowerCase().includes(q) || s.host.includes(q)) : dbSessions;
+  const el = $('#sess-list');
+  el.innerHTML = filtered
+    .map((s) => {
+      const tag = s.driver === 'postgres' ? 'PG' : 'MY';
+      return `
+        <div class="db-item ${s.id === selectedSessionId ? 'active' : ''}" data-sess-id="${escapeHTML(s.id)}">
+          <span>[${tag}] ${escapeHTML(s.name)}</span>
+          <span class="muted" style="margin:0;font-size:10.5px;">${escapeHTML(s.host)}</span>
+        </div>
+      `;
+    })
+    .join('');
+
+  el.querySelectorAll('[data-sess-id]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const found = dbSessions.find((x) => x.id === row.dataset.sessId);
+      if (found) selectSession(found);
+    });
+    row.addEventListener('dblclick', () => {
+      const found = dbSessions.find((x) => x.id === row.dataset.sessId);
+      if (found) {
+        selectSession(found);
+        openSelectedSession();
+      }
+    });
+  });
+}
+
+function selectSession(s) {
+  selectedSessionId = s.id || '';
+  $('#sess-name').value = s.name || '';
+  $('#sess-driver').value = s.driver || 'mysql';
+  $('#sess-host').value = s.host || '127.0.0.1';
+  $('#sess-port').value = s.port || (s.driver === 'postgres' ? 5432 : 3306);
+  $('#sess-user').value = s.user || (s.driver === 'postgres' ? 'postgres' : 'root');
+  $('#sess-pass').value = s.password || '';
+  $('#sess-db').value = s.database || '';
+  $('#sess-comment').value = s.comment || '';
+  renderSessionList($('#sess-filter').value);
+}
+
+function readSessionForm() {
+  const driver = $('#sess-driver').value;
+  return {
+    id: selectedSessionId,
+    name: $('#sess-name').value.trim(),
+    driver,
+    host: $('#sess-host').value.trim() || '127.0.0.1',
+    port: parseInt($('#sess-port').value, 10) || (driver === 'postgres' ? 5432 : 3306),
+    user: $('#sess-user').value.trim() || (driver === 'postgres' ? 'postgres' : 'root'),
+    password: $('#sess-pass').value,
+    database: $('#sess-db').value.trim(),
+    comment: $('#sess-comment').value.trim(),
+  };
+}
+
+$('#sess-filter').addEventListener('input', (e) => renderSessionList(e.target.value));
+$('#sess-driver').addEventListener('change', (e) => {
+  const isPg = e.target.value === 'postgres';
+  $('#sess-port').value = isPg ? 5432 : 3306;
+  if ($('#sess-user').value === 'root' && isPg) $('#sess-user').value = 'postgres';
+  if ($('#sess-user').value === 'postgres' && !isPg) $('#sess-user').value = 'root';
+});
+
+$('#btn-sess-new').addEventListener('click', () => {
+  selectSession({ id: '', name: 'New Session', driver: 'mysql', host: '127.0.0.1', port: 3306, user: 'root' });
+  $('#sess-name').focus();
+});
+
+$('#btn-sess-save').addEventListener('click', async () => {
+  try {
+    const s = readSessionForm();
+    dbSessions = await DBSaveSession(s);
+    const saved = dbSessions.find((x) => x.name === s.name) || dbSessions[dbSessions.length - 1];
+    if (saved) selectedSessionId = saved.id;
+    renderSessionList($('#sess-filter').value);
+    showToast(`Saved session "${s.name}"`);
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+$('#btn-sess-del').addEventListener('click', async () => {
+  if (!selectedSessionId) return;
+  try {
+    dbSessions = await DBDeleteSession(selectedSessionId);
+    selectedSessionId = '';
+    if (dbSessions.length > 0) selectSession(dbSessions[0]);
+    else renderSessionList('');
+    showToast('Session deleted');
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+$('#btn-dbs-heidi').addEventListener('click', async () => {
+  try {
+    showToast('Launching HeidiSQL...');
+    await LaunchHeidiSQL();
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+async function openSelectedSession() {
+  activeSession = readSessionForm();
+  activeDB = activeSession.database || '';
+  activeTable = '';
+  try {
+    const ver = await DBTestConnection(getActiveConn());
+    $('#dbs-view-sessions').classList.add('hidden');
+    $('#dbs-view-explorer').classList.remove('hidden');
+    const tag = activeSession.driver === 'postgres' ? 'PostgreSQL' : 'MySQL';
+    $('#dbs-session-badge').textContent = `${activeSession.name || activeSession.host} (${tag})`;
+    $('#dbs-meta').textContent = `${activeSession.host}:${activeSession.port} • ${ver}`;
+    $('#dbs-sqllog').innerHTML = '';
+    appendSQLLog(`/* Connected to ${activeSession.host}:${activeSession.port} (${ver}) */`);
+    await dbRefreshDatabases();
+    switchDBSubTab('overview');
+  } catch (err) {
+    showToast(String(err), true);
+  }
+}
+
+$('#btn-sess-open').addEventListener('click', openSelectedSession);
+$('#btn-dbs-back').addEventListener('click', () => {
+  $('#dbs-view-explorer').classList.add('hidden');
+  $('#dbs-view-sessions').classList.remove('hidden');
+});
+
+function switchDBSubTab(tab) {
+  activeDBTab = tab;
+  document.querySelectorAll('.db-subtab').forEach((b) => b.classList.toggle('active', b.dataset.dbtab === tab));
+  const isQuery = tab === 'query';
+  $('#dbs-query-wrap').classList.toggle('hidden', !isQuery);
+  $('#btn-dbs-run').classList.toggle('hidden', !isQuery);
+
+  if (tab === 'overview') renderDatabasesOverview();
+  if (tab === 'data' && activeTable) dbBrowseActiveTable();
+  if (tab === 'structure' && activeTable) dbDescribeActiveTable();
+}
+
+document.querySelectorAll('.db-subtab').forEach((b) => {
+  b.addEventListener('click', () => switchDBSubTab(b.dataset.dbtab));
+});
+
+async function dbRefreshDatabases() {
+  try {
+    allDatabases = (await DBListDatabases(getActiveConn())) || [];
+    appendSQLLog(activeSession.driver === 'postgres' ? 'SELECT datname FROM pg_database;' : 'SHOW DATABASES;');
+    renderDBSidebarList($('#dbs-filter').value);
+    if (activeDBTab === 'overview') renderDatabasesOverview();
+  } catch (err) {
+    showToast(String(err), true);
+  }
+}
+
+function renderDBSidebarList(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const list = q ? allDatabases.filter((d) => d.name.toLowerCase().includes(q)) : allDatabases;
+  const el = $('#dbs-list');
+  el.innerHTML = list
+    .map(
+      (d) => `
+      <div class="db-item ${d.name === activeDB ? 'active' : ''}" data-db="${escapeHTML(d.name)}">
+        <span>${escapeHTML(d.name)}</span>
+        <button class="db-drop" data-drop-db="${escapeHTML(d.name)}" title="Drop database">×</button>
+      </div>
+    `
+    )
+    .join('');
+
+  el.querySelectorAll('.db-item').forEach((item) => {
+    item.addEventListener('click', async (e) => {
+      if (e.target.dataset.dropDb) return;
+      activeDB = item.dataset.db;
+      activeTable = '';
+      renderDBSidebarList($('#dbs-filter').value);
+      await dbLoadTables();
+    });
+  });
+
+  el.querySelectorAll('[data-drop-db]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const target = btn.dataset.dropDb;
+      if (!confirm(`Drop database "${target}"? This action cannot be undone.`)) return;
+      try {
+        await DBDropDatabase(getActiveConn(), target);
+        appendSQLLog(`DROP DATABASE ${target};`);
+        if (activeDB === target) activeDB = '';
+        showToast(`Dropped "${target}"`);
+        await dbRefreshDatabases();
+      } catch (err) {
+        showToast(String(err), true);
+      }
+    });
+  });
+}
+
+function renderDatabasesOverview() {
+  const rows = allDatabases
+    .map(
+      (d) => `
+      <tr style="cursor:pointer;" data-ov-db="${escapeHTML(d.name)}">
+        <td><b>${escapeHTML(d.name)}</b></td>
+        <td>${d.tables}</td>
+        <td>${escapeHTML(d.sizeMb)}</td>
+        <td>${escapeHTML(d.collation)}</td>
+      </tr>
+    `
+    )
+    .join('');
+  $('#dbs-result').innerHTML = `
+    <table class="db-table">
+      <thead><tr><th>Database (${allDatabases.length})</th><th>Tables</th><th>Size</th><th>Default Collation</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+  $('#dbs-result').querySelectorAll('[data-ov-db]').forEach((tr) => {
+    tr.addEventListener('click', async () => {
+      activeDB = tr.dataset.ovDb;
+      renderDBSidebarList($('#dbs-filter').value);
+      await dbLoadTables();
+    });
+  });
+}
+
+$('#dbs-filter').addEventListener('input', (e) => renderDBSidebarList(e.target.value));
+
+async function dbLoadTables() {
+  try {
+    const tables = (await DBListTables(getActiveConn())) || [];
+    appendSQLLog(`SHOW TABLES FROM ${activeDB};`);
+    const el = $('#dbs-tables');
+    if (tables.length === 0) {
+      el.innerHTML = `<div class="muted" style="padding:6px;">No tables</div>`;
+      return;
+    }
+    el.innerHTML = tables
+      .map(
+        (t) => `
+        <div class="db-item ${t.name === activeTable ? 'active' : ''}" data-tbl="${escapeHTML(t.name)}">
+          <span>${escapeHTML(t.name)}</span>
+          <span class="muted" style="margin:0;font-size:10.5px;">${t.rows}</span>
+        </div>
+      `
+      )
+      .join('');
+
+    el.querySelectorAll('.db-item').forEach((item) => {
+      item.addEventListener('click', async () => {
+        activeTable = item.dataset.tbl;
+        el.querySelectorAll('.db-item').forEach((x) => x.classList.toggle('active', x.dataset.tbl === activeTable));
+        switchDBSubTab('data');
+      });
+    });
+  } catch (err) {
+    showToast(String(err), true);
+  }
+}
+
+function renderDBResult(res) {
+  if (res.executedSql) appendSQLLog(`${res.executedSql}  /* ${res.message} (${res.durationMs} ms) */`);
+  const wrap = $('#dbs-result');
+  if (!res.columns || res.columns.length === 0) {
+    wrap.innerHTML = `<div class="db-result-empty">${escapeHTML(res.message || 'Query executed.')}</div>`;
+    return;
+  }
+  const head = res.columns.map((c) => `<th>${escapeHTML(c)}</th>`).join('');
+  const body = (res.rows || [])
+    .map((r) => `<tr>${r.map((cell) => `<td title="${escapeHTML(cell)}">${escapeHTML(cell)}</td>`).join('')}</tr>`)
+    .join('');
+  wrap.innerHTML = `<table class="db-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+async function dbBrowseActiveTable() {
+  try {
+    renderDBResult(await DBBrowseTable(getActiveConn(), activeTable));
+  } catch (err) {
+    showToast(String(err), true);
+  }
+}
+
+async function dbDescribeActiveTable() {
+  try {
+    renderDBResult(await DBDescribeTable(getActiveConn(), activeTable));
+  } catch (err) {
+    showToast(String(err), true);
+  }
+}
+
+$('#btn-dbs-refresh').addEventListener('click', dbRefreshDatabases);
+$('#btn-dbs-export').addEventListener('click', async () => {
+  if (!activeDB) return showToast('Select a database first', true);
+  try {
+    const outPath = await DBExportDatabase(getActiveConn());
+    appendSQLLog(`/* Exported ${activeDB} -> ${outPath} */`);
+    showToast(`Exported to ${outPath}`);
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+$('#btn-dbs-import').addEventListener('click', async () => {
+  if (!activeDB) return showToast('Select a database first', true);
+  try {
+    const res = await DBImportSQL(getActiveConn());
+    appendSQLLog(`/* Imported SQL into ${activeDB}: ${res.message} */`);
+    showToast(`Imported SQL into ${activeDB}!`);
+    await dbLoadTables();
+  } catch (err) {
+    if (!String(err).includes('cancelled')) showToast(String(err), true);
+  }
+});
+$('#btn-dbs-newdb').addEventListener('click', async () => {
+  const name = prompt('New database name:');
+  if (!name) return;
+  try {
+    await DBCreateDatabase(getActiveConn(), name.trim());
+    appendSQLLog(`CREATE DATABASE ${name.trim()};`);
+    showToast(`Database "${name.trim()}" created!`);
+    await dbRefreshDatabases();
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+async function runSQL() {
+  const q = $('#dbs-sql').value.trim();
+  if (!q) return;
+  try {
+    renderDBResult(await DBExecuteQuery(getActiveConn(), q));
+  } catch (err) {
+    appendSQLLog(`/* ERROR: ${err} */`);
+    showToast(String(err), true);
+  }
+}
+$('#btn-dbs-run').addEventListener('click', runSQL);
+$('#dbs-sql').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    runSQL();
+  }
+});
+
+// Bootstrap
+(async () => {
+  await loadConfig();
+  renderServices(await GetServices());
+  const info = await GetSystemInfo();
+  $('#os-badge').textContent = `${info.os.toUpperCase()} / ${info.arch}`;
+  await loadLogs();
+})();
