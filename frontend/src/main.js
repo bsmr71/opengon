@@ -64,6 +64,8 @@ import {
   TrustSSLCA,
   EnableHTTPS,
   CheckAppUpdate,
+  InstallAppUpdate,
+  GetAppVersion,
   SetAutorun,
   GetSupporterStatus,
   ActivateSupporterKey,
@@ -119,6 +121,7 @@ function switchTab(tabName) {
     loadProcfile();
   }
   if (tabName === 'logs') loadLogs();
+  if (tabName === 'about') loadAbout();
 }
 
 document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -1400,6 +1403,96 @@ $('#btn-deactivate-key')?.addEventListener('click', async () => {
 $('#btn-onboarding-dismiss')?.addEventListener('click', () => {
   sessionStorage.setItem('opengon-onboarding-dismissed', '1');
   $('#onboarding-banner')?.classList.add('hidden');
+});
+
+// --- About & Cross-OS Auto-Updater ---
+let latestReleaseInfo = null;
+
+async function loadAbout(forceCheck = false) {
+  try {
+    const ver = await GetAppVersion();
+    const verEl = $('#about-version');
+    if (verEl) verEl.textContent = `v${ver}`;
+    if (forceCheck || !latestReleaseInfo) {
+      await checkAndRenderAboutUpdate();
+    }
+  } catch (_) {}
+}
+
+async function checkAndRenderAboutUpdate() {
+  const statusEl = $('#about-update-status');
+  const notesEl = $('#about-release-notes');
+  const installBtn = $('#btn-install-app-update');
+  const checkBtn = $('#btn-check-app-update');
+  if (statusEl) statusEl.textContent = 'Checking GitHub Releases...';
+  if (checkBtn) checkBtn.disabled = true;
+
+  try {
+    const info = await CheckAppUpdate();
+    latestReleaseInfo = info;
+    if ($('#about-platform') && info.platformLabel) {
+      $('#about-platform').textContent = info.platformLabel;
+    }
+    if (info.hasUpdate) {
+      if (statusEl) {
+        statusEl.textContent = `New version available: v${info.latestVersion} (current: v${info.currentVersion})${info.assetName ? ' — package: ' + info.assetName : ''}`;
+      }
+      if (installBtn) {
+        installBtn.classList.remove('hidden');
+        installBtn.textContent = info.assetName ? `Update to v${info.latestVersion}` : `Download v${info.latestVersion}`;
+      }
+      if (notesEl && info.releaseNotes) {
+        notesEl.textContent = info.releaseNotes;
+        notesEl.classList.remove('hidden');
+      }
+    } else {
+      if (statusEl) {
+        statusEl.textContent = `You are on the latest version (v${info.currentVersion}).`;
+      }
+      installBtn?.classList.add('hidden');
+      notesEl?.classList.add('hidden');
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Could not check updates: ${err}`;
+  } finally {
+    if (checkBtn) checkBtn.disabled = false;
+  }
+}
+
+$('#btn-check-app-update')?.addEventListener('click', () => checkAndRenderAboutUpdate());
+
+$('#btn-install-app-update')?.addEventListener('click', async () => {
+  if (!latestReleaseInfo) return;
+  if (!latestReleaseInfo.assetUrl) {
+    OpenURL(latestReleaseInfo.releaseUrl || 'https://github.com/bsmr71/opengone/releases');
+    return;
+  }
+  const btn = $('#btn-install-app-update');
+  const statusEl = $('#about-update-status');
+  if (btn) btn.disabled = true;
+  if (statusEl) statusEl.textContent = `Downloading & installing ${latestReleaseInfo.assetName}...`;
+  try {
+    const msg = await InstallAppUpdate(latestReleaseInfo.assetUrl, latestReleaseInfo.assetName);
+    if (statusEl) statusEl.textContent = msg;
+    showToast(msg);
+  } catch (err) {
+    if (statusEl) statusEl.textContent = String(err);
+    showToast(String(err), true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+$('#btn-about-repo')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengone'));
+$('#btn-about-releases')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengone/releases'));
+$('#btn-about-issues')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengone/issues'));
+$('#btn-about-support')?.addEventListener('click', () => {
+  switchTab('tools');
+  const panel = $('#support-panel');
+  if (panel) {
+    panel.open = true;
+    panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 });
 
 // Bootstrap

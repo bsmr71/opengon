@@ -83,6 +83,8 @@ export function GetSystemInfo():Promise<system.SystemInfo>;
 
 export function GetVersions(arg1:string):Promise<Array<runtime.VersionItem>>;
 
+export function InstallAppUpdate(arg1:string,arg2:string):Promise<string>;
+
 export function InstallPackage(arg1:string):Promise<void>;
 
 export function InstallRecommendedStack():Promise<void>;

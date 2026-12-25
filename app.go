@@ -663,6 +663,17 @@ func (a *App) CheckAppUpdate() updater.ReleaseInfo {
 	return updater.CheckLatest(updater.DefaultRepo)
 }
 
+func (a *App) InstallAppUpdate(assetURL, assetName string) (string, error) {
+	a.svcMgr.AppendLog("updater", "info", fmt.Sprintf("Downloading update %s...", assetName))
+	msg, err := updater.DownloadAndInstall(assetURL, assetName)
+	if err != nil {
+		a.svcMgr.AppendLog("updater", "error", err.Error())
+		return msg, err
+	}
+	a.svcMgr.AppendLog("updater", "info", msg)
+	return msg, nil
+}
+
 func (a *App) GetAppVersion() string {
 	return updater.CurrentVersion
 }

@@ -142,6 +142,10 @@ export function GetVersions(arg1) {
   return window['go']['main']['App']['GetVersions'](arg1);
 }
 
+export function InstallAppUpdate(arg1, arg2) {
+  return window['go']['main']['App']['InstallAppUpdate'](arg1, arg2);
+}
+
 export function InstallPackage(arg1) {
   return window['go']['main']['App']['InstallPackage'](arg1);
 }

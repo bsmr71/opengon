@@ -21,6 +21,7 @@
         <button class="tab-btn" data-tab="php" data-i18n="tab_php">PHP</button>
         <button class="tab-btn" data-tab="tools" data-i18n="tab_tools">Tools</button>
         <button class="tab-btn" data-tab="logs" data-i18n="tab_logs">Logs</button>
+        <button class="tab-btn" data-tab="about" data-i18n="tab_about">About</button>
       </nav>
 
       <div class="row-actions">
@@ -395,6 +396,48 @@
           <button id="btn-clear-logs" class="link-btn" data-i18n="clear">Clear</button>
         </div>
         <div id="logs-box" class="logs-box"></div>
+      </section>
+
+      <!-- TAB 7: ABOUT & UPDATES -->
+      <section id="tab-about" class="tab-panel">
+        <div class="section-row">
+          <h2 data-i18n="about_title">About OpenGon</h2>
+          <span id="about-platform" class="muted" style="margin:0;"></span>
+        </div>
+
+        <div class="surface card">
+          <div class="row-actions" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
+            <div class="row-actions" style="gap:12px;">
+              <img src="/icon.png" class="brand-logo" style="width:40px;height:40px;border-radius:8px;" alt="OpenGon" />
+              <div>
+                <div class="fw-600" style="font-size:15px;">OpenGon <span id="about-version" class="badge">v1.0.0</span></div>
+                <div class="muted" style="margin:2px 0 0;" data-i18n="about_tagline">100% Free &amp; Open-Source Universal Local Dev Environment (MIT License)</div>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button id="btn-check-app-update" class="btn btn-default btn-sm" data-i18n="check_app_update">Check for Updates</button>
+              <button id="btn-install-app-update" class="btn btn-primary btn-sm hidden" data-i18n="install_app_update">Download &amp; Install Update</button>
+            </div>
+          </div>
+
+          <div id="about-update-status" class="muted" style="margin:12px 0 0;padding-top:10px;border-top:1px solid var(--border);">
+            Click "Check for Updates" to check GitHub Releases for your OS.
+          </div>
+          <pre id="about-release-notes" class="code-editor hidden" style="margin:10px 0 0;padding:10px;background:var(--surface-alt);border:1px solid var(--border);border-radius:6px;max-height:180px;overflow:auto;white-space:pre-wrap;"></pre>
+        </div>
+
+        <div class="surface card" style="margin-top:12px;">
+          <div class="fw-600" style="margin-bottom:8px;" data-i18n="about_resources">Resources &amp; Help</div>
+          <div class="tools-row">
+            <button id="btn-about-repo" class="btn btn-default btn-sm">GitHub Repository ↗</button>
+            <button id="btn-about-releases" class="btn btn-default btn-sm">All Releases ↗</button>
+            <button id="btn-about-issues" class="btn btn-default btn-sm" data-i18n="report_bug">Report a Bug ↗</button>
+            <button id="btn-about-support" class="btn btn-default btn-sm" data-i18n="support_btn">Support</button>
+          </div>
+          <div class="muted" style="margin:12px 0 0;">
+            CLI diagnostics: <code>opengon-cli doctor</code> &middot; <code>opengon-cli status</code> &middot; <code>opengon-cli sites</code>
+          </div>
+        </div>
       </section>
     </main>
   </div>

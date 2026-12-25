@@ -456,8 +456,12 @@ export namespace updater {
 	    currentVersion: string;
 	    latestVersion: string;
 	    hasUpdate: boolean;
+	    isPrerelease: boolean;
 	    releaseUrl: string;
 	    releaseNotes: string;
+	    assetName: string;
+	    assetUrl: string;
+	    platformLabel: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ReleaseInfo(source);
@@ -468,8 +472,12 @@ export namespace updater {
 	        this.currentVersion = source["currentVersion"];
 	        this.latestVersion = source["latestVersion"];
 	        this.hasUpdate = source["hasUpdate"];
+	        this.isPrerelease = source["isPrerelease"];
 	        this.releaseUrl = source["releaseUrl"];
 	        this.releaseNotes = source["releaseNotes"];
+	        this.assetName = source["assetName"];
+	        this.assetUrl = source["assetUrl"];
+	        this.platformLabel = source["platformLabel"];
 	    }
 	}
 
