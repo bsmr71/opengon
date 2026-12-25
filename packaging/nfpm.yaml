@@ -1,0 +1,45 @@
+name: "opengon"
+arch: "amd64"
+platform: "linux"
+version: "${VERSION}"
+section: "devel"
+priority: "optional"
+maintainer: "Bismar <bismar71@gmail.com>"
+description: |
+  Free & Open-Source Universal Local Development Environment.
+  Lightweight, portable multi-language dev stack (Nginx, Apache, Multi-PHP,
+  MySQL/MariaDB, PostgreSQL, Redis, Mailpit, Database Studio, Auto *.test & SSL).
+homepage: "https://github.com/bsmr71/opengone"
+license: "MIT"
+
+contents:
+  - src: ./build/bin/opengon
+    dst: /usr/local/bin/opengon
+    file_info:
+      mode: 0755
+  - src: ./build/bin/opengon-cli
+    dst: /usr/local/bin/opengon-cli
+    file_info:
+      mode: 0755
+  - src: ./packaging/opengon.desktop
+    dst: /usr/share/applications/opengon.desktop
+    file_info:
+      mode: 0644
+  - src: ./build/appicon.png
+    dst: /usr/share/icons/hicolor/256x256/apps/opengon.png
+    file_info:
+      mode: 0644
+
+overrides:
+  deb:
+    depends:
+      - libgtk-3-0
+      - libwebkit2gtk-4.1-0
+  rpm:
+    depends:
+      - gtk3
+      - webkit2gtk4.1
+  archlinux:
+    depends:
+      - gtk3
+      - webkit2gtk-4.1

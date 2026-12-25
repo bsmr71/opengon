@@ -1,0 +1,22 @@
+# Maintainer: Bismar <bismar71@gmail.com>
+# Ready-to-publish AUR PKGBUILD for opengon-bin
+pkgname=opengon-bin
+pkgver=1.0.0beta.1
+_tag=v1.0.0-beta.1
+pkgrel=1
+pkgdesc="Free & Open-Source Universal Local Development Environment (Windows & Linux)"
+arch=('x86_64')
+url="https://github.com/bsmr71/opengone"
+license=('MIT')
+depends=('gtk3' 'webkit2gtk-4.1')
+provides=('opengon')
+conflicts=('opengon')
+source=("https://github.com/bsmr71/opengone/releases/download/${_tag}/opengon-linux-amd64.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  install -Dm755 "${srcdir}/opengon" "${pkgdir}/usr/local/bin/opengon"
+  install -Dm755 "${srcdir}/opengon-cli" "${pkgdir}/usr/local/bin/opengon-cli"
+  install -Dm644 "${srcdir}/opengon.desktop" "${pkgdir}/usr/share/applications/opengon.desktop"
+  install -Dm644 "${srcdir}/opengon.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/opengon.png"
+}

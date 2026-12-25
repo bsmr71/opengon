@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=OpenGon
+Comment=Free & Open-Source Universal Local Dev Environment
+Exec=/usr/local/bin/opengon
+Icon=opengon
+Type=Application
+Categories=Development;WebDevelopment;
+Terminal=false
+StartupWMClass=opengon

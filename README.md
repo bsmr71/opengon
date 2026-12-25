@@ -41,12 +41,14 @@
 
 Download the latest build from [GitHub Releases](https://github.com/bsmr71/opengone/releases):
 
-| Platform | Package | Notes |
+| Platform / Distro | Package | Install Command / Notes |
 | --- | --- | --- |
 | **Windows (x64)** | `opengon-amd64-installer.exe` | Standard NSIS installer |
-| **Windows (x64)** | `opengon.exe` + `opengon-cli.exe` | Portable binaries (no installation required) |
-| **Linux (x64)** | `opengon-linux-amd64.deb` | Debian / Ubuntu package |
-| **Linux (x64)** | `opengon` + `opengon-cli` | Standalone binaries |
+| **Windows (x64)** | `opengon.exe` + `opengon-cli.exe` | Portable binaries (no install required) |
+| **Debian / Ubuntu / Mint / Pop!_OS** | `opengon-linux-amd64.deb` | `sudo apt install ./opengon-linux-amd64.deb` |
+| **Fedora / RHEL / Rocky / openSUSE** | `opengon-linux-amd64.rpm` | `sudo dnf install ./opengon-linux-amd64.rpm` |
+| **Arch / Manjaro / EndeavourOS** | `opengon-linux-amd64.pkg.tar.zst` | `sudo pacman -U ./opengon-linux-amd64.pkg.tar.zst` |
+| **Any Linux Distro (Universal)** | `opengon-linux-amd64.tar.gz` | `curl -fsSL https://raw.githubusercontent.com/bsmr71/opengone/master/packaging/install.sh \| sh` |
 
 ### First-Run Setup
 1. Launch **OpenGon**.
