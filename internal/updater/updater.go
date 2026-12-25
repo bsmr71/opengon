@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"opengon/internal/cmdutil"
 )
 
 const (
@@ -151,11 +153,14 @@ func DownloadAndInstall(assetURL, assetName string) (string, error) {
 
 	if runtime.GOOS == "windows" {
 		if strings.HasSuffix(strings.ToLower(destPath), ".exe") {
-			cmd := exec.Command(destPath)
+			// NSIS installers require UAC elevation; launch via PowerShell Start-Process -Verb RunAs (ShellExecute)
+			ps := fmt.Sprintf("Start-Process -FilePath '%s' -Verb RunAs", strings.ReplaceAll(destPath, "'", "''"))
+			cmd := exec.Command("powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps)
+			cmdutil.HideWindow(cmd)
 			if err := cmd.Start(); err != nil {
 				return destPath, fmt.Errorf("downloaded to %s but failed to launch installer: %w", destPath, err)
 			}
-			return fmt.Sprintf("Installer launched (%s). Follow the installer wizard to complete the update.", assetName), nil
+			return fmt.Sprintf("Installer launched (%s). Accept the UAC prompt and follow the wizard to complete the update.", assetName), nil
 		}
 		return fmt.Sprintf("Downloaded update to %s", destPath), nil
 	}
