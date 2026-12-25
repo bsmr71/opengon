@@ -1,42 +1,121 @@
-# OpenGon — Free & Open-Source Universal Dev Environment
+<p align="center">
+  <img src="build/appicon.png" alt="OpenGon Logo" width="84" height="84" />
+</p>
 
-**OpenGon** is a **100% Free & Open-Source (MIT)**, lightweight, cross-platform (**Windows & Linux**) local development environment built with **Go + Wails**, designed to deliver the **Laragon Full** developer experience without paid licenses.
+<h1 align="center">OpenGon</h1>
 
-## Features (Laragon Full Parity)
-- **Service Orchestrator**: Start, stop, and restart **PHP Built-in Server**, **Nginx**, **Apache**, **MySQL/MariaDB**, **PostgreSQL**, **MongoDB**, **Redis**, and **Mailpit** (Mail Catcher).
-- **Multi-Version Runtime Switcher**: Switch active **PHP** and **Node.js** versions in 1 click.
-- **PHP Extensions Manager**: Search and toggle `php.ini` extensions with checkboxes + built-in `php.ini` editor.
-- **Quick Create App**: Scaffold **Laravel**, **WordPress**, **CodeIgniter 4**, **Symfony**, **Vite**, **PHP**, **Static HTML5**, or **PHP JSON API** projects in seconds.
-- **Quick Add Packages**: One-click download & install **Adminer**, **phpMyAdmin**, **Nginx**, and **Mailpit**.
-- **Database Tools**: One-click **Database UI** (auto-installs & launches Adminer on `127.0.0.1:8088`) + **Quick Create Database**.
-- **Auto VirtualHosts & Pure-Go SSL**: Generates Nginx/Apache vhost configs, syncs `*.test` domains to `hosts`, and generates local Root CA + SAN SSL certs with zero OpenSSL dependency.
-- **Procfile Runner**: Edit `usr/Procfile` and manage background dev workers (`queue`, `vite`, etc.).
-- **Power Tools**: One-click **Add to System PATH**, **Share Local Site** (`cloudflared`/`ngrok`), **Edit `hosts`**, **Live Logs**, and **CLI (`opengon-cli`)**.
+<p align="center">
+  <strong>100% Free &amp; Open-Source Universal Local Development Environment for Windows &amp; Linux</strong><br />
+  Lightweight, portable, multi-language, and built with Go + Wails.
+</p>
 
-## Build from Source
-```bash
-# Desktop App (Windows or Linux)
-wails build
+<p align="center">
+  <strong>English</strong> &middot; <a href="README.id.md">Bahasa Indonesia</a>
+</p>
 
-# Standalone CLI
-go build -o build/bin/opengon-cli ./cmd/opengon-cli
+<p align="center">
+  <a href="https://github.com/bsmr71/opengone/releases"><img src="https://img.shields.io/github/v/release/bsmr71/opengone?include_prereleases&style=flat-square&label=release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey?style=flat-square" alt="Platforms" />
+  <a href="https://github.com/sponsors/bsmr71"><img src="https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?style=flat-square" alt="GitHub Sponsors" /></a>
+</p>
+
+---
+
+**OpenGon** is a fast, modern, **MIT-licensed** local development environment designed to deliver the complete **Laragon Full** experience—plus native multi-language reverse proxy support—across **Windows** and **Linux**, free forever with zero paid paywalls.
+
+## Highlights
+
+- **Service Orchestrator** — Start, stop, and restart **Nginx** (4-worker PHP-CGI pool + dedicated per-project PHP FastCGI ports), **Apache HTTP** (`.htaccess` & `mod_rewrite`), **PHP Built-in Router**, **MySQL / MariaDB**, **PostgreSQL**, **MongoDB**, **Redis**, **Memcached**, and **Mailpit** (local SMTP mail catcher).
+- **Universal Multi-Language Support** — Automatically detects **Laravel, WordPress, Next.js, Vite, Node.js, Django, Python, Go, Rust, Ruby, Java, PHP, and Static** projects. Any non-PHP app can bind to `http://<project>.test` via `.opengon-proxy` (with full WebSocket support) and run directly from the **Sites** tab.
+- **Per-Project PHP Versions** — Run different PHP versions simultaneously across projects (e.g. PHP 8.4 for Project A and PHP 8.6 for Project B) with 1-click switching and a built-in `php.ini` extension manager.
+- **Built-in Database Studio** — Native HeidiSQL-style manager for **MySQL/MariaDB** and **PostgreSQL** with persistent sessions, data browser, table structure viewer, SQL editor, and safe SQL export/import—plus 1-click **Adminer** and **HeidiSQL Portable**.
+- **Portable & Self-Contained** — Lives cleanly inside `C:\opengon` (Windows) or `~/opengon` (Linux). Fresh machine? Use the **1-Click Recommended Stack Installer** or **Quick-Add Packages** with live upstream version fetching (PHP, Nginx, Apache, MariaDB, PostgreSQL, Node.js, Python, Go, Redis, Composer, Mailpit, phpMyAdmin).
+- **Auto VirtualHosts & Pure-Go SSL** — Zero-config `*.test` domains on port `80` and 1-click local **HTTPS** powered by a pure-Go Root CA & SAN certificate generator (no OpenSSL required).
+- **Swiss Editorial `http://localhost`** — Clean, fast local project index with keyboard filtering (`/`) and Light/Dark OS theme sync.
+- **Desktop GUI + Standalone CLI** — Lightweight native desktop app (with Windows System Tray & EN/ID interface) paired with `opengon-cli`.
+
+## Download & Install
+
+> **Current Status**: Public Beta (`v1.0.0-beta.1`). Bug reports and feedback are very welcome via [GitHub Issues](https://github.com/bsmr71/opengone/issues).
+
+Download the latest build from [GitHub Releases](https://github.com/bsmr71/opengone/releases):
+
+| Platform | Package | Notes |
+| --- | --- | --- |
+| **Windows (x64)** | `opengon-amd64-installer.exe` | Standard NSIS installer |
+| **Windows (x64)** | `opengon.exe` + `opengon-cli.exe` | Portable binaries (no installation required) |
+| **Linux (x64)** | `opengon-linux-amd64.deb` | Debian / Ubuntu package |
+| **Linux (x64)** | `opengon` + `opengon-cli` | Standalone binaries |
+
+### First-Run Setup
+1. Launch **OpenGon**.
+2. If your machine does not have PHP, Nginx, or MariaDB yet, click **Install Recommended Stack** on the Home banner.
+3. Click **Start All** and open `http://localhost` (or create your first app with **+ New App**).
+
+## Portable Directory Layout
+
+```text
+C:\opengon\ (Windows)  /  ~/opengon/ (Linux)
+├── bin\       # Portable runtimes (PHP, Nginx, Apache, MariaDB, Node.js, Redis, Mailpit, ...)
+├── www\       # Your local projects (each folder automatically maps to <folder>.test)
+├── etc\       # Auto-generated Nginx, Apache, and SSL Root CA configs
+├── data\      # Database data directories and service logs
+└── usr\       # opengon.json, Procfile, db-sessions.json, and supporter.json
 ```
 
 ## CLI Quick Reference
+
 ```bash
-opengon-cli status
-opengon-cli sites
-opengon-cli create my-shop laravel
-opengon-cli php-ext
-opengon-cli php-ext enable intl
-opengon-cli packages
+opengon-cli status                  # Show service status
+opengon-cli sites                   # List detected local sites
+opengon-cli create my-app laravel   # Scaffold a new project (laravel, php, html, api, python, go, ...)
+opengon-cli php-ext                 # List PHP extensions
+opengon-cli php-ext enable intl     # Enable a PHP extension in php.ini
+opengon-cli packages                # List available portable packages
 opengon-cli packages install adminer
-opengon-cli db create my_app_db
-opengon-cli path-add
-opengon-cli vhost
-opengon-cli ssl
-opengon-cli doctor
+opengon-cli db create my_app_db     # Create a local MySQL database
+opengon-cli vhost                   # Regenerate vhost configs & sync hosts
+opengon-cli ssl                     # Generate local Root CA & SAN certificates
+opengon-cli path-add                # Add active runtimes to system PATH
+opengon-cli doctor                  # Run environment diagnostics
 ```
 
+## Build from Source
+
+### Prerequisites
+- **Go 1.26+**
+- **Node.js 22+**
+- **Wails CLI v2** (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
+- On Linux: `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`
+
+### Commands
+```bash
+# Run unit tests
+go test -count=1 ./...
+
+# Build Desktop App (Windows)
+wails build
+
+# Build Desktop App (Linux)
+wails build -tags webkit2_41
+
+# Build Standalone CLI
+go build -o build/bin/opengon-cli ./cmd/opengon-cli
+```
+
+## Support OpenGon
+
+OpenGon's core features are **100% free and open-source forever** under the MIT License. If OpenGon saves you time in your daily workflow, consider supporting its development:
+
+- **GitHub Sponsors (Global)**: [github.com/sponsors/bsmr71](https://github.com/sponsors/bsmr71)
+- **Supporter Tiers**:
+  - **Supporter** (One-time) — Official `Supporter` badge in the OpenGon app
+  - **Sponsor** (Monthly) — Official `Sponsor` badge + priority issue triage
+  - **Backer** (Company) — Official `Backer` badge + logo in README & release notes
+
+Supporters receive a cryptographic key (`OG-...`) or Lemon Squeezy license key that activates offline inside **Tools → Support OpenGon & Supporter Badge**.
+
 ## License
-MIT License — see [LICENSE](LICENSE).
+
+MIT License — see [LICENSE](LICENSE) for details.
