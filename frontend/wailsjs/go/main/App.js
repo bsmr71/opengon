@@ -206,6 +206,10 @@ export function OpenTerminal() {
   return window['go']['main']['App']['OpenTerminal']();
 }
 
+export function OpenTerminalAt(arg1) {
+  return window['go']['main']['App']['OpenTerminalAt'](arg1);
+}
+
 export function OpenURL(arg1) {
   return window['go']['main']['App']['OpenURL'](arg1);
 }

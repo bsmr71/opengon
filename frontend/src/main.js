@@ -84,6 +84,7 @@ import {
   OpenSSLFolder,
   OpenEtcFolder,
   OpenTerminal,
+  OpenTerminalAt,
 } from '../wailsjs/go/main/App';
 import { EventsOn } from '../wailsjs/runtime/runtime';
 
@@ -277,6 +278,7 @@ async function loadSites() {
             ${s.hasEnv ? `<button class="btn btn-default btn-sm" data-edit-env="${escapeHTML(s.path)}">.env</button>` : ''}
             <button class="btn btn-default btn-sm" data-copy-url="${escapeHTML(s.url)}" title="Copy ${escapeHTML(s.url)}">Copy</button>
             <button class="btn btn-default btn-sm" data-backup-site="${escapeHTML(s.name)}" title="Save .zip snapshot to backups/">Backup</button>
+            <button class="btn btn-default btn-sm" data-open-term="${escapeHTML(s.path)}" title="Open terminal in ${escapeHTML(s.path)}">Terminal</button>
             <button class="btn btn-default btn-sm" data-open-code="${escapeHTML(s.path)}">Code</button>
             <button class="btn btn-default btn-sm" data-open-dir="${escapeHTML(s.path)}">Folder</button>
             <button class="btn btn-primary btn-sm" data-smart-open="${escapeHTML(s.name)}">Open</button>
@@ -307,6 +309,12 @@ async function loadSites() {
     );
     el.querySelectorAll('[data-open-dir]').forEach((b) =>
       b.addEventListener('click', () => OpenFolder(b.dataset.openDir))
+    );
+    el.querySelectorAll('[data-open-term]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        try { await OpenTerminalAt(b.dataset.openTerm); }
+        catch (err) { showToast(String(err), true); }
+      })
     );
     el.querySelectorAll('[data-copy-url]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -898,6 +906,11 @@ $('#btn-created-open')?.addEventListener('click', async () => {
     renderServices(await GetServices());
     await loadSites();
   } catch (err) { showToast(String(err), true); }
+});
+$('#btn-created-terminal')?.addEventListener('click', async () => {
+  if (!lastCreatedSite) return;
+  try { await OpenTerminalAt(lastCreatedSite.path); }
+  catch (err) { showToast(String(err), true); }
 });
 $('#btn-created-folder')?.addEventListener('click', () => {
   if (lastCreatedSite) OpenFolder(lastCreatedSite.path);

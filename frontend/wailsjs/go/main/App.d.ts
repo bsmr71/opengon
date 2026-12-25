@@ -115,6 +115,8 @@ export function OpenSSLFolder():Promise<void>;
 
 export function OpenTerminal():Promise<void>;
 
+export function OpenTerminalAt(arg1:string):Promise<void>;
+
 export function OpenURL(arg1:string):Promise<void>;
 
 export function OpenWeb():Promise<void>;

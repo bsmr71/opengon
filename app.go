@@ -830,4 +830,5 @@ func (a *App) OpenRootFolder() error        { return system.OpenFolder(a.cfgMgr.
 func (a *App) OpenFolder(path string) error { return system.OpenFolder(path) }
 func (a *App) OpenSSLFolder() error         { return system.OpenFolder(a.cfgMgr.SSLDir()) }
 func (a *App) OpenEtcFolder() error         { return system.OpenFolder(filepath.Join(a.cfgMgr.Get().RootDir, "etc")) }
-func (a *App) OpenTerminal() error          { return system.OpenTerminal(a.cfgMgr.Get().WWWDir) }
+func (a *App) OpenTerminal() error             { return system.OpenTerminal(a.cfgMgr.Get().WWWDir) }
+func (a *App) OpenTerminalAt(path string) error { return system.OpenTerminal(path) }
