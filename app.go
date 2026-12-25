@@ -478,6 +478,53 @@ func (a *App) InstallPackage(id string) error {
 	return nil
 }
 
+func (a *App) UninstallPackage(id string) error {
+	// Stop related running services first so Windows/Linux doesn't lock binaries during removal
+	switch {
+	case strings.HasPrefix(id, "php-"):
+		_ = a.svcMgr.Stop("php-server")
+		_ = a.svcMgr.Stop("nginx")
+	case id == "nginx-win":
+		_ = a.svcMgr.Stop("nginx")
+	case id == "apache-win":
+		_ = a.svcMgr.Stop("apache")
+	case id == "mariadb-win":
+		_ = a.svcMgr.Stop("mysql")
+	case id == "postgres-win":
+		_ = a.svcMgr.Stop("postgres")
+	case id == "redis-win":
+		_ = a.svcMgr.Stop("redis")
+	case id == "mailpit-win":
+		_ = a.svcMgr.Stop("mailpit")
+	}
+
+	if err := a.pkgMgr.UninstallPackage(id); err != nil {
+		return err
+	}
+
+	// Clear ActivePHP / ActiveNode if the removed binary no longer exists
+	cfg := a.cfgMgr.Get()
+	changed := false
+	if cfg.ActivePHP != "" {
+		if _, err := os.Stat(cfg.ActivePHP); os.IsNotExist(err) {
+			cfg.ActivePHP = ""
+			changed = true
+		}
+	}
+	if cfg.ActiveNode != "" {
+		if _, err := os.Stat(cfg.ActiveNode); os.IsNotExist(err) {
+			cfg.ActiveNode = ""
+			changed = true
+		}
+	}
+	if changed {
+		_ = a.cfgMgr.Save(cfg)
+	}
+
+	a.svcMgr.Discover()
+	return nil
+}
+
 func (a *App) InstallRecommendedStack() error {
 	if err := a.pkgMgr.InstallRecommendedStack(); err != nil {
 		return err

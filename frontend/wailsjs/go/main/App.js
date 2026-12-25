@@ -317,3 +317,7 @@ export function TogglePHPExtension(arg1, arg2) {
 export function TrustSSLCA() {
   return window['go']['main']['App']['TrustSSLCA']();
 }
+
+export function UninstallPackage(arg1) {
+  return window['go']['main']['App']['UninstallPackage'](arg1);
+}

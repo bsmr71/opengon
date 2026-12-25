@@ -770,6 +770,46 @@ func (m *Manager) InstallRecommendedStack() error {
 	return nil
 }
 
+// UninstallPackage removes a portable package directory inside OpenGon RootDir (preserving user data/).
+func (m *Manager) UninstallPackage(id string) error {
+	var target *PackageItem
+	for _, p := range m.Catalog() {
+		if p.ID == id {
+			cp := p
+			target = &cp
+			break
+		}
+	}
+	if target == nil {
+		return fmt.Errorf("package %q not found", id)
+	}
+	if strings.TrimSpace(target.DestSubdir) == "" {
+		return fmt.Errorf("package %q has no target directory", id)
+	}
+
+	cfg := m.cfgMgr.Get()
+	rootClean := filepath.Clean(cfg.RootDir)
+	destDir := filepath.Clean(filepath.Join(rootClean, target.DestSubdir))
+
+	// Safety guard: ensure destDir is strictly inside RootDir and not a top-level root/bin/etc/data folder
+	if !strings.HasPrefix(strings.ToLower(destDir), strings.ToLower(rootClean)+string(os.PathSeparator)) {
+		return fmt.Errorf("refusing to remove directory outside OpenGon root: %s", destDir)
+	}
+	rel, err := filepath.Rel(rootClean, destDir)
+	if err != nil || rel == "." || rel == "bin" || rel == "etc" || rel == "www" || rel == "data" || rel == "usr" {
+		return fmt.Errorf("refusing to remove protected directory: %s", destDir)
+	}
+
+	if _, err := os.Stat(destDir); os.IsNotExist(err) {
+		return nil
+	}
+	if err := os.RemoveAll(destDir); err != nil {
+		return fmt.Errorf("failed to remove %s (make sure no process is using it): %w", destDir, err)
+	}
+	m.log("info", fmt.Sprintf("Uninstalled %s (%s)", target.Name, destDir))
+	return nil
+}
+
 // installLinuxSystemStack installs core runtimes (php, php-cgi, nginx, mariadb) using the distro package manager via pkexec.
 func (m *Manager) installLinuxSystemStack() error {
 	needPHP := !hasCommand("php")

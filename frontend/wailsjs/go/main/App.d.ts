@@ -170,3 +170,5 @@ export function SyncVHosts():Promise<vhost.SyncResult>;
 export function TogglePHPExtension(arg1:string,arg2:boolean):Promise<void>;
 
 export function TrustSSLCA():Promise<string>;
+
+export function UninstallPackage(arg1:string):Promise<void>;

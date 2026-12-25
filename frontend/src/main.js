@@ -33,6 +33,7 @@ import {
   GetPackageCatalog,
   RefreshPackageCatalog,
   InstallPackage,
+  UninstallPackage,
   InstallRecommendedStack,
   DBListSessions,
   DBSaveSession,
@@ -485,9 +486,12 @@ function renderPackagesList(list) {
           </div>
           <div class="row-sub">${escapeHTML(p.description)}</div>
         </div>
-        <button class="btn ${p.installed ? 'btn-default' : 'btn-primary'} btn-sm" data-install-pkg="${p.id}">
-          ${p.installed ? 'Reinstall' : 'Install'}
-        </button>
+        <div class="row-actions">
+          <button class="btn ${p.installed ? 'btn-default' : 'btn-primary'} btn-sm" data-install-pkg="${p.id}">
+            ${p.installed ? 'Reinstall' : 'Install'}
+          </button>
+          ${p.installed ? `<button class="btn btn-danger btn-sm" data-uninstall-pkg="${p.id}" data-pkg-name="${escapeHTML(p.name)}">Uninstall</button>` : ''}
+        </div>
       </div>
     `
     )
@@ -506,6 +510,25 @@ function renderPackagesList(list) {
         showToast(String(err), true);
         btn.disabled = false;
         btn.textContent = 'Install';
+      }
+    });
+  });
+
+  el.querySelectorAll('[data-uninstall-pkg]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const name = btn.dataset.pkgName || btn.dataset.uninstallPkg;
+      if (!confirm(`Uninstall ${name}?\n\nYour projects (www/) and database files (data/) will NOT be deleted.`)) return;
+      btn.disabled = true;
+      btn.textContent = 'Removing...';
+      try {
+        await UninstallPackage(btn.dataset.uninstallPkg);
+        showToast(`Uninstalled ${name}`);
+        renderPackagesList(await GetPackageCatalog());
+        renderServices(await GetServices());
+      } catch (err) {
+        showToast(String(err), true);
+        btn.disabled = false;
+        btn.textContent = 'Uninstall';
       }
     });
   });
