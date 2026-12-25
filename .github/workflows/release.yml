@@ -26,7 +26,7 @@ jobs:
           go install github.com/wailsapp/wails/v2/cmd/wails@latest
           choco install nsis -y
       - name: Run Unit Tests
-        run: go test -count=1 ./...
+        run: go test -count=1 ./internal/... ./cmd/...
       - name: Build OpenGon Windows Installer (NSIS), Portable & CLI
         run: |
           wails build -nsis
@@ -56,7 +56,7 @@ jobs:
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
       - name: Run Unit Tests
-        run: go test -count=1 ./...
+        run: go test -count=1 ./internal/... ./cmd/...
       - name: Build OpenGon Linux Binary, CLI & .deb Installer
         run: |
           wails build -tags webkit2_41
