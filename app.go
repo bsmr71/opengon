@@ -19,6 +19,7 @@ import (
 	rtmgr "opengon/internal/runtime"
 	"opengon/internal/service"
 	"opengon/internal/ssl"
+	"opengon/internal/supporter"
 	"opengon/internal/system"
 	"opengon/internal/tools"
 	"opengon/internal/tray"
@@ -41,9 +42,10 @@ type App struct {
 	vhostMgr *vhost.Manager
 	rtMgr    *rtmgr.Manager
 	pkgMgr   *packages.Manager
-	toolsMgr *tools.Manager
-	dbMgr    *dbstudio.Manager
-	wwwWatch *watcher.Watcher
+	toolsMgr     *tools.Manager
+	dbMgr        *dbstudio.Manager
+	supporterMgr *supporter.Manager
+	wwwWatch     *watcher.Watcher
 }
 
 // NewApp initializes all core managers.
@@ -58,15 +60,17 @@ func NewApp() *App {
 	pkgMgr := packages.NewManager(cfgMgr, svcMgr.AppendLog)
 	toolsMgr := tools.NewManager(cfgMgr, pkgMgr, svcMgr.AppendLog)
 	dbMgr := dbstudio.NewManager(cfgMgr.Get().RootDir)
+	supporterMgr := supporter.NewManager(cfgMgr.Get().RootDir)
 
 	app := &App{
-		cfgMgr:   cfgMgr,
-		svcMgr:   svcMgr,
-		vhostMgr: vhostMgr,
-		rtMgr:    rtMgr,
-		pkgMgr:   pkgMgr,
-		toolsMgr: toolsMgr,
-		dbMgr:    dbMgr,
+		cfgMgr:       cfgMgr,
+		svcMgr:       svcMgr,
+		vhostMgr:     vhostMgr,
+		rtMgr:        rtMgr,
+		pkgMgr:       pkgMgr,
+		toolsMgr:     toolsMgr,
+		dbMgr:        dbMgr,
+		supporterMgr: supporterMgr,
 	}
 
 	app.wwwWatch = watcher.NewWatcher(cfgMgr, func() {
@@ -670,6 +674,33 @@ func (a *App) SetAutorun(enable bool) (string, error) {
 	}
 	a.svcMgr.AppendLog("system", "info", msg)
 	return msg, nil
+}
+
+// --- Supporter & Donation ---
+
+func (a *App) GetSupporterStatus() supporter.Status {
+	return a.supporterMgr.Status()
+}
+
+func (a *App) ActivateSupporterKey(key string) (supporter.Status, error) {
+	st, err := a.supporterMgr.Activate(key)
+	if err != nil {
+		return st, err
+	}
+	a.svcMgr.AppendLog("supporter", "info", fmt.Sprintf("Activated %s badge for %s", st.TierLabel, st.Name))
+	return st, nil
+}
+
+func (a *App) DeactivateSupporterKey() error {
+	if err := a.supporterMgr.Deactivate(); err != nil {
+		return err
+	}
+	a.svcMgr.AppendLog("supporter", "info", "Supporter key deactivated")
+	return nil
+}
+
+func (a *App) GetDonationLinks() supporter.DonationLinks {
+	return supporter.GetDonationLinks()
 }
 
 // --- System Actions ---

@@ -25,6 +25,7 @@
 
       <div class="row-actions">
         <button id="btn-update-badge" class="btn btn-primary btn-sm hidden" title="Download latest OpenGon release"></button>
+        <button id="btn-support-badge" class="btn btn-subtle btn-sm" data-i18n="support_btn" title="Support OpenGon">Support</button>
         <button id="btn-lang" class="btn btn-subtle btn-sm" title="Switch English / Bahasa Indonesia">ID</button>
         <button id="btn-theme" class="btn btn-subtle btn-sm">Dark</button>
       </div>
@@ -356,6 +357,31 @@
               <button type="submit" class="btn btn-primary btn-sm" data-i18n="save_prefs">Save Preferences</button>
             </div>
           </form>
+        </details>
+
+        <details id="support-panel" class="surface accordion" style="margin-top:10px;">
+          <summary data-i18n="support_title">Support OpenGon &amp; Supporter Badge</summary>
+          <div style="margin-top:12px;">
+            <p class="muted" data-i18n="support_desc">OpenGon is 100% free &amp; open-source (MIT). Support development to earn an official Supporter, Sponsor, or Backer badge in the app.</p>
+
+            <div id="supporter-active-box" class="supporter-active-box hidden">
+              <div>
+                <div class="row-actions" style="gap:8px;">
+                  <span id="supporter-tier-pill" class="supporter-badge"></span>
+                  <strong id="supporter-donor-name"></strong>
+                </div>
+                <div id="supporter-meta" class="muted" style="margin:4px 0 0;"></div>
+              </div>
+              <button id="btn-deactivate-key" class="btn btn-default btn-sm" data-i18n="deactivate_key">Deactivate</button>
+            </div>
+
+            <div id="donation-links-row" class="tools-row" style="margin:10px 0 12px;"></div>
+
+            <div class="inline-row">
+              <input type="text" id="supporter-key-input" placeholder="OG-SUP-... or Lemon Squeezy license key" />
+              <button id="btn-activate-key" class="btn btn-primary btn-sm" data-i18n="activate_key">Activate Key</button>
+            </div>
+          </div>
         </details>
       </section>
 

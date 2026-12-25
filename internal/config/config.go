@@ -126,7 +126,7 @@ func (m *Manager) EnsureDirs() error {
 		}
 	}
 
-	// Create the Precision Dark Tech localhost dashboard if www/index.php does not exist
+	// Create the Swiss Editorial localhost dashboard if www/index.php does not exist
 	indexPHP := filepath.Join(cfg.WWWDir, "index.php")
 	if _, err := os.Stat(indexPHP); os.IsNotExist(err) {
 		_ = os.WriteFile(indexPHP, []byte(defaultIndexPHP), 0o644)

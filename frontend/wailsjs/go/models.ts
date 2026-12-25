@@ -353,6 +353,57 @@ export namespace ssl {
 
 }
 
+export namespace supporter {
+	
+	export class DonationLinks {
+	    githubSponsors: string;
+	    mayar: string;
+	    lemonSqueezy: string;
+	    saweria: string;
+	    repoUrl: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DonationLinks(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.githubSponsors = source["githubSponsors"];
+	        this.mayar = source["mayar"];
+	        this.lemonSqueezy = source["lemonSqueezy"];
+	        this.saweria = source["saweria"];
+	        this.repoUrl = source["repoUrl"];
+	    }
+	}
+	export class Status {
+	    active: boolean;
+	    tier: string;
+	    tierLabel: string;
+	    name: string;
+	    source: string;
+	    issuedAt: string;
+	    activatedAt: string;
+	    keyMask: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Status(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.active = source["active"];
+	        this.tier = source["tier"];
+	        this.tierLabel = source["tierLabel"];
+	        this.name = source["name"];
+	        this.source = source["source"];
+	        this.issuedAt = source["issuedAt"];
+	        this.activatedAt = source["activatedAt"];
+	        this.keyMask = source["keyMask"];
+	    }
+	}
+
+}
+
 export namespace system {
 	
 	export class SystemInfo {

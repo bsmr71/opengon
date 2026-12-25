@@ -78,6 +78,11 @@ export const dict = {
     onboarding_title: 'Fresh machine detected — Ready for 1-Click Setup',
     onboarding_desc: 'Some core runtimes (PHP, Nginx, or MariaDB) are not installed yet. Install the portable stack into C:\\opengon\\bin with 1 click.',
     update_available: 'Update available',
+    support_btn: 'Support',
+    support_title: 'Support OpenGon & Supporter Badge',
+    support_desc: 'OpenGon is 100% free & open-source (MIT). Support development to earn an official Supporter, Sponsor, or Backer badge in the app.',
+    activate_key: 'Activate Key',
+    deactivate_key: 'Deactivate',
   },
   id: {
     tab_home: 'Beranda',
@@ -158,6 +163,11 @@ export const dict = {
     onboarding_title: 'Komputer baru terdeteksi — Siap Setup 1-Klik',
     onboarding_desc: 'Beberapa runtime inti (PHP, Nginx, atau MariaDB) belum terpasang. Pasang stack portabel ke C:\\opengon\\bin dalam 1 klik.',
     update_available: 'Update tersedia',
+    support_btn: 'Dukung',
+    support_title: 'Dukung OpenGon & Badge Donatur',
+    support_desc: 'OpenGon 100% gratis & open-source (MIT). Dukung pengembangan untuk mendapatkan badge resmi Supporter, Sponsor, atau Backer di aplikasi.',
+    activate_key: 'Aktifkan Key',
+    deactivate_key: 'Nonaktifkan',
   },
 };
 

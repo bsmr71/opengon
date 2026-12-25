@@ -65,6 +65,10 @@ import {
   EnableHTTPS,
   CheckAppUpdate,
   SetAutorun,
+  GetSupporterStatus,
+  ActivateSupporterKey,
+  DeactivateSupporterKey,
+  GetDonationLinks,
   GetSystemInfo,
   OpenWeb,
   OpenURL,
@@ -1311,6 +1315,87 @@ $('#dbs-sql').addEventListener('keydown', (e) => {
   }
 });
 
+// --- Supporter & Donation ---
+function renderSupporterStatus(st) {
+  const headerBtn = $('#btn-support-badge');
+  const activeBox = $('#supporter-active-box');
+  if (!headerBtn) return;
+
+  headerBtn.className = 'btn btn-subtle btn-sm';
+  if (st && st.active) {
+    headerBtn.className = `supporter-badge tier-${st.tier || 'supporter'}`;
+    headerBtn.textContent = st.tierLabel || 'Supporter';
+    headerBtn.title = `${st.tierLabel} — ${st.name}`;
+    if (activeBox) {
+      activeBox.classList.remove('hidden');
+      const pill = $('#supporter-tier-pill');
+      pill.className = `supporter-badge tier-${st.tier || 'supporter'}`;
+      pill.textContent = st.tierLabel || 'Supporter';
+      $('#supporter-donor-name').textContent = st.name || 'OpenGon Supporter';
+      $('#supporter-meta').textContent = `Key ${st.keyMask || ''} • ${st.source || 'offline-key'}${st.issuedAt ? ' • ' + st.issuedAt : ''}`;
+    }
+  } else {
+    headerBtn.textContent = t('support_btn');
+    headerBtn.title = t('support_title');
+    activeBox?.classList.add('hidden');
+  }
+}
+
+async function loadSupporter() {
+  try {
+    renderSupporterStatus(await GetSupporterStatus());
+    const links = await GetDonationLinks();
+    const row = $('#donation-links-row');
+    if (row && links) {
+      const items = [
+        { label: 'GitHub Sponsors', url: links.githubSponsors },
+        { label: 'Mayar (QRIS / ID)', url: links.mayar },
+        { label: 'Saweria (ID)', url: links.saweria },
+        { label: 'Lemon Squeezy (Global)', url: links.lemonSqueezy },
+      ].filter((x) => x.url);
+      row.innerHTML = items
+        .map((x) => `<button type="button" class="btn btn-default btn-sm donate-link-btn" data-url="${escapeHTML(x.url)}">${escapeHTML(x.label)} ↗</button>`)
+        .join('');
+      row.querySelectorAll('.donate-link-btn').forEach((b) => {
+        b.addEventListener('click', () => OpenURL(b.dataset.url));
+      });
+    }
+  } catch (_) {}
+}
+
+$('#btn-support-badge')?.addEventListener('click', () => {
+  switchTab('tools');
+  const panel = $('#support-panel');
+  if (panel) {
+    panel.open = true;
+    panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
+
+$('#btn-activate-key')?.addEventListener('click', async () => {
+  const input = $('#supporter-key-input');
+  const key = (input?.value || '').trim();
+  if (!key) return showToast('Enter a supporter or license key first', true);
+  try {
+    const st = await ActivateSupporterKey(key);
+    renderSupporterStatus(st);
+    if (input) input.value = '';
+    showToast(`Thank you, ${st.name}! ${st.tierLabel} badge activated.`);
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+$('#btn-deactivate-key')?.addEventListener('click', async () => {
+  try {
+    await DeactivateSupporterKey();
+    renderSupporterStatus({ active: false });
+    showToast('Supporter key deactivated');
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
 // Bootstrap
 (async () => {
   await loadConfig();
@@ -1318,4 +1403,5 @@ $('#dbs-sql').addEventListener('keydown', (e) => {
   const info = await GetSystemInfo();
   $('#os-badge').textContent = `${info.os.toUpperCase()} / ${info.arch}`;
   await loadLogs();
+  await loadSupporter();
 })();

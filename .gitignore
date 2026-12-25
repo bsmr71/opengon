@@ -3,5 +3,7 @@ node_modules
 frontend/dist
 *.syso
 *.exe~
+*.key
+opengon-supporter.key
 .DS_Store
 Thumbs.db

@@ -558,3 +558,43 @@ code { background: var(--hover); padding: 1px 4px; border-radius: 4px; font-fami
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+
+/* Supporter Badge (understated native desktop style) */
+.supporter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text);
+}
+.supporter-badge.tier-supporter {
+  border-color: var(--green);
+  background: var(--green-bg);
+  color: var(--green);
+}
+.supporter-badge.tier-sponsor {
+  border-color: var(--accent);
+  background: rgba(9, 105, 218, 0.1);
+  color: var(--accent);
+}
+.supporter-badge.tier-backer {
+  border-color: var(--amber);
+  background: rgba(154, 103, 0, 0.12);
+  color: var(--amber);
+}
+.supporter-active-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  margin-bottom: 10px;
+}

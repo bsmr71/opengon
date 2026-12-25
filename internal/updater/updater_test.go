@@ -13,6 +13,9 @@ func TestSemverCompare(t *testing.T) {
 		{"1.0.0", "1.0.0", false},
 		{"0.9.9", "1.0.0", false},
 		{"v1.2.0-beta.1", "1.1.0", true},
+		{"1.0.0", "1.0.0-beta.1", true},
+		{"1.0.0-beta.2", "1.0.0-beta.1", true},
+		{"1.0.0-beta.1", "1.0.0", false},
 	}
 	for _, tc := range cases {
 		if got := isNewer(tc.latest, tc.current); got != tc.want {

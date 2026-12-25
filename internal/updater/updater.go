@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	CurrentVersion = "1.0.0"
-	DefaultRepo    = "bismarr71/opengon"
+	CurrentVersion = "1.0.0-beta.1"
+	DefaultRepo    = "bsmr71/opengone"
 )
 
 // ReleaseInfo summarizes the latest GitHub Release check result.
@@ -68,10 +68,10 @@ func CheckLatest(repo string) ReleaseInfo {
 	return res
 }
 
-// isNewer compares semver strings like "1.1.0" vs "1.0.0".
+// isNewer compares semver strings including pre-releases (e.g. "1.0.0" > "1.0.0-beta.1", "1.0.0-beta.2" > "1.0.0-beta.1").
 func isNewer(latest, current string) bool {
-	lp := parseSemver(latest)
-	cp := parseSemver(current)
+	lp, lpre := parseSemver(latest)
+	cp, cpre := parseSemver(current)
 	for i := 0; i < 3; i++ {
 		if lp[i] > cp[i] {
 			return true
@@ -80,12 +80,27 @@ func isNewer(latest, current string) bool {
 			return false
 		}
 	}
-	return false
+	if lpre == cpre {
+		return false
+	}
+	// Stable release (empty prerelease) is newer than any prerelease of the same version
+	if lpre == "" {
+		return true
+	}
+	if cpre == "" {
+		return false
+	}
+	return lpre > cpre
 }
 
-func parseSemver(v string) [3]int {
+func parseSemver(v string) ([3]int, string) {
 	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
-	if idx := strings.IndexAny(v, "-+"); idx != -1 {
+	if idx := strings.IndexByte(v, '+'); idx != -1 {
+		v = v[:idx]
+	}
+	var pre string
+	if idx := strings.IndexByte(v, '-'); idx != -1 {
+		pre = v[idx+1:]
 		v = v[:idx]
 	}
 	parts := strings.Split(v, ".")
@@ -93,5 +108,5 @@ func parseSemver(v string) [3]int {
 	for i := 0; i < 3 && i < len(parts); i++ {
 		fmt.Sscanf(parts[i], "%d", &nums[i])
 	}
-	return nums
+	return nums, pre
 }
