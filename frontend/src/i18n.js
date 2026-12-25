@@ -83,6 +83,7 @@ export const dict = {
     support_desc: 'OpenGon is 100% free & open-source (MIT). Support development to earn an official Supporter, Sponsor, or Backer badge in the app.',
     activate_key: 'Activate Key',
     deactivate_key: 'Deactivate',
+    dismiss: 'Dismiss',
   },
   id: {
     tab_home: 'Beranda',
@@ -168,6 +169,7 @@ export const dict = {
     support_desc: 'OpenGon 100% gratis & open-source (MIT). Dukung pengembangan untuk mendapatkan badge resmi Supporter, Sponsor, atau Backer di aplikasi.',
     activate_key: 'Aktifkan Key',
     deactivate_key: 'Nonaktifkan',
+    dismiss: 'Tutup',
   },
 };
 

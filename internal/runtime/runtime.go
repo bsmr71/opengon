@@ -204,6 +204,15 @@ func (m *Manager) GetActivePHPIni() (string, error) {
 		}
 	}
 
+	// Linux distro fallbacks (Arch/CachyOS /etc/php/php.ini, Fedora /etc/php.ini)
+	if runtime.GOOS != "windows" {
+		for _, p := range []string{"/etc/php/php.ini", "/etc/php.ini"} {
+			if _, err := os.Stat(p); err == nil {
+				return p, nil
+			}
+		}
+	}
+
 	// Fallback: copy php.ini-development if present
 	devIni := filepath.Join(filepath.Dir(phpBin), "php.ini-development")
 	if data, err := os.ReadFile(devIni); err == nil {
@@ -217,44 +226,86 @@ func (m *Manager) GetActivePHPIni() (string, error) {
 
 var extLineRe = regexp.MustCompile(`^\s*(;?)\s*(?:zend_)?extension\s*=\s*["']?([^"'\s;]+)["']?`)
 
-// ListPHPExtensions parses extension lines from the active php.ini.
+// ListPHPExtensions parses extension lines from the active php.ini (plus conf.d & php -m fallback on Linux).
 func (m *Manager) ListPHPExtensions() ([]PHPExtension, string, error) {
 	iniPath, err := m.GetActivePHPIni()
 	if err != nil {
 		return nil, "", err
 	}
 
-	f, err := os.Open(iniPath)
-	if err != nil {
-		return nil, iniPath, err
-	}
-	defer f.Close()
-
 	exts := make([]PHPExtension, 0)
 	seen := map[string]bool{}
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		line := scanner.Text()
-		matches := extLineRe.FindStringSubmatch(line)
-		if len(matches) == 3 {
-			commented := matches[1] == ";"
-			rawName := matches[2]
-			cleanName := strings.TrimPrefix(rawName, "php_")
-			cleanName = strings.TrimSuffix(cleanName, ".dll")
-			cleanName = strings.TrimSuffix(cleanName, ".so")
-			if cleanName == "" || strings.Contains(cleanName, "/") || strings.Contains(cleanName, `\`) {
-				continue
+
+	scanFile := func(path string) {
+		f, err := os.Open(path)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		scanner := bufio.NewScanner(f)
+		for scanner.Scan() {
+			line := scanner.Text()
+			matches := extLineRe.FindStringSubmatch(line)
+			if len(matches) == 3 {
+				commented := matches[1] == ";"
+				rawName := matches[2]
+				cleanName := strings.TrimPrefix(rawName, "php_")
+				cleanName = strings.TrimSuffix(cleanName, ".dll")
+				cleanName = strings.TrimSuffix(cleanName, ".so")
+				if cleanName == "" || strings.Contains(cleanName, "/") || strings.Contains(cleanName, `\`) {
+					continue
+				}
+				key := strings.ToLower(cleanName)
+				if seen[key] {
+					continue
+				}
+				seen[key] = true
+				exts = append(exts, PHPExtension{
+					Name:    cleanName,
+					Enabled: !commented,
+					RawLine: strings.TrimSpace(line),
+				})
 			}
-			key := strings.ToLower(cleanName)
-			if seen[key] {
-				continue
+		}
+	}
+
+	scanFile(iniPath)
+
+	// On Linux distros (Ubuntu/Debian/Fedora/Arch), also scan sibling conf.d/*.ini
+	if runtime.GOOS != "windows" {
+		confDir := filepath.Join(filepath.Dir(iniPath), "conf.d")
+		if entries, err := os.ReadDir(confDir); err == nil {
+			for _, e := range entries {
+				if !e.IsDir() && strings.HasSuffix(strings.ToLower(e.Name()), ".ini") {
+					scanFile(filepath.Join(confDir, e.Name()))
+				}
 			}
-			seen[key] = true
-			exts = append(exts, PHPExtension{
-				Name:    cleanName,
-				Enabled: !commented,
-				RawLine: strings.TrimSpace(line),
-			})
+		}
+	}
+
+	// Fallback: if no extension lines found in ini files, list loaded modules via `php -m`
+	if len(exts) == 0 {
+		if phpBin := m.resolvePHPBin(); phpBin != "" {
+			cmd := exec.Command(phpBin, "-m")
+			cmdutil.HideWindow(cmd)
+			if out, err := cmd.Output(); err == nil {
+				for _, line := range strings.Split(string(out), "\n") {
+					name := strings.TrimSpace(line)
+					if name == "" || strings.HasPrefix(name, "[") {
+						continue
+					}
+					key := strings.ToLower(name)
+					if seen[key] {
+						continue
+					}
+					seen[key] = true
+					exts = append(exts, PHPExtension{
+						Name:    name,
+						Enabled: true,
+						RawLine: "extension=" + name,
+					})
+				}
+			}
 		}
 	}
 
@@ -309,7 +360,21 @@ func (m *Manager) TogglePHPExtension(extName string, enable bool) error {
 		}
 	}
 
-	return os.WriteFile(iniPath, []byte(strings.Join(lines, sep)), 0o644)
+	content := []byte(strings.Join(lines, sep))
+	if err := os.WriteFile(iniPath, content, 0o644); err != nil {
+		if runtime.GOOS != "windows" && os.IsPermission(err) {
+			if pk, pkErr := exec.LookPath("pkexec"); pkErr == nil {
+				cmd := exec.Command(pk, "tee", iniPath)
+				cmd.Stdin = strings.NewReader(string(content))
+				if out, runErr := cmd.CombinedOutput(); runErr != nil {
+					return fmt.Errorf("failed saving %s with pkexec: %v (%s)", iniPath, runErr, strings.TrimSpace(string(out)))
+				}
+				return nil
+			}
+		}
+		return err
+	}
+	return nil
 }
 
 func (m *Manager) resolvePHPBin() string {

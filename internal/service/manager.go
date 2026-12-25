@@ -340,7 +340,15 @@ func (m *Manager) Start(id string) error {
 			return fmt.Errorf("generate nginx config: %w", err)
 		}
 		// Start php-cgi FastCGI worker pool alongside Nginx
-		m.startPHPCGI(cfg)
+		if err := m.startPHPCGI(cfg); err != nil {
+			m.mu.Lock()
+			svc.Status = StatusError
+			svc.LastError = err.Error()
+			m.mu.Unlock()
+			m.AppendLog(id, "error", err.Error())
+			m.notifyUpdate()
+			return err
+		}
 		cmd = exec.Command(binPath, "-c", confPath, "-g", "daemon off;")
 		cmd.Dir = filepath.Dir(binPath)
 	case "apache":
@@ -640,7 +648,7 @@ func killExternalByBinary(binPath string) {
 	if runtime.GOOS == "windows" {
 		cmd = exec.Command("taskkill", "/F", "/IM", base)
 	} else {
-		cmd = exec.Command("pkill", "-f", base)
+		cmd = exec.Command("pkill", "-x", base)
 	}
 	configureCmd(cmd)
 	_ = cmd.Run()
@@ -667,11 +675,11 @@ func (m *Manager) resolveActivePHP(cfg config.Config) string {
 	return ""
 }
 
-func (m *Manager) startPHPCGI(cfg config.Config) {
+func (m *Manager) startPHPCGI(cfg config.Config) error {
 	m.stopPHPCGI()
 	phpBin := m.resolveActivePHP(cfg)
 	if phpBin == "" {
-		return
+		return fmt.Errorf("PHP binary not found — install PHP first (click Install Recommended Stack)")
 	}
 	cgiName := "php-cgi"
 	if runtime.GOOS == "windows" {
@@ -679,11 +687,25 @@ func (m *Manager) startPHPCGI(cfg config.Config) {
 	}
 	cgiPath := filepath.Join(filepath.Dir(phpBin), cgiName)
 	if _, err := os.Stat(cgiPath); err != nil {
-		if p, err2 := exec.LookPath("php-cgi"); err2 == nil {
-			cgiPath = p
-		} else {
-			return
+		found := ""
+		for _, candidate := range []string{"php-cgi", "php-cgi8.4", "php-cgi8.3", "php-cgi8.2", "php-cgi8.1"} {
+			if p, err2 := exec.LookPath(candidate); err2 == nil {
+				found = p
+				break
+			}
 		}
+		if found == "" {
+			if runtime.GOOS == "linux" {
+				if _, err := exec.LookPath("pacman"); err == nil {
+					return fmt.Errorf("php-cgi not found (causes 502 Bad Gateway) — run: sudo pacman -S php-cgi (or click Install Recommended Stack)")
+				}
+				if _, err := exec.LookPath("apt-get"); err == nil {
+					return fmt.Errorf("php-cgi not found (causes 502 Bad Gateway) — run: sudo apt install php-cgi (or click Install Recommended Stack)")
+				}
+			}
+			return fmt.Errorf("php-cgi binary not found next to %s or in PATH (required for Nginx FastCGI)", phpBin)
+		}
+		cgiPath = found
 	}
 
 	// Spawn 4 concurrent php-cgi workers (ports 9001..9004) to prevent multi-tab blocking (Laragon #1458)
@@ -697,6 +719,9 @@ func (m *Manager) startPHPCGI(cfg config.Config) {
 		if err := cmd.Start(); err == nil {
 			started = append(started, cmd)
 		}
+	}
+	if len(started) == 0 {
+		return fmt.Errorf("failed to start any php-cgi FastCGI workers from %s", cgiPath)
 	}
 
 	// Also spawn dedicated php-cgi workers for any site with a custom Per-Project PHP override (.opengon-php)
@@ -730,16 +755,15 @@ func (m *Manager) startPHPCGI(cfg config.Config) {
 	m.phpCGIs = started
 	m.mu.Unlock()
 
-	if len(started) > 0 {
-		// Wait briefly for first worker to accept connections
-		for i := 0; i < 20; i++ {
-			if isPortOpen(9001) {
-				break
-			}
-			time.Sleep(40 * time.Millisecond)
+	// Wait briefly for first worker to accept connections
+	for i := 0; i < 20; i++ {
+		if isPortOpen(9001) {
+			break
 		}
-		m.AppendLog("nginx", "info", fmt.Sprintf("Started %d php-cgi FastCGI workers (127.0.0.1:9001-9004)", len(started)))
+		time.Sleep(40 * time.Millisecond)
 	}
+	m.AppendLog("nginx", "info", fmt.Sprintf("Started %d php-cgi FastCGI workers (127.0.0.1:9001-9004)", len(started)))
+	return nil
 }
 
 func (m *Manager) stopPHPCGI() {

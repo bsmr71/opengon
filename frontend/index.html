@@ -43,7 +43,10 @@
               <div class="fw-600" data-i18n="onboarding_title">Fresh machine detected — Ready for 1-Click Setup</div>
               <div class="muted" style="margin:2px 0 0;" data-i18n="onboarding_desc">Some core runtimes (PHP, Nginx, or MariaDB) are not installed yet. Install the portable stack into C:\opengon\bin with 1 click.</div>
             </div>
-            <button id="btn-onboarding-install" class="btn btn-primary btn-sm" data-i18n="install_stack">Install Recommended Stack</button>
+            <div class="row-actions">
+              <button id="btn-onboarding-dismiss" class="btn btn-subtle btn-sm" data-i18n="dismiss">Dismiss</button>
+              <button id="btn-onboarding-install" class="btn btn-primary btn-sm" data-i18n="install_stack">Install Recommended Stack</button>
+            </div>
           </div>
           <div id="home-dl-wrap" class="dl-progress-wrap hidden">
             <div class="row-actions" style="justify-content:space-between;font-size:12px;margin-bottom:4px;">

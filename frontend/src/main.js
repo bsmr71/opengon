@@ -137,7 +137,8 @@ function renderServices(list) {
   // Show first-run onboarding banner if core runtimes (php-server or mysql) are missing
   const phpSvc = services.find((s) => s.id === 'php-server');
   const dbSvc = services.find((s) => s.id === 'mysql');
-  const needsOnboarding = (phpSvc && phpSvc.status === 'not_installed') || (dbSvc && dbSvc.status === 'not_installed');
+  const dismissed = sessionStorage.getItem('opengon-onboarding-dismissed') === '1';
+  const needsOnboarding = !dismissed && ((phpSvc && phpSvc.status === 'not_installed') || (dbSvc && dbSvc.status === 'not_installed'));
   $('#onboarding-banner')?.classList.toggle('hidden', !needsOnboarding);
 
   const visible = showAllServices
@@ -1394,6 +1395,11 @@ $('#btn-deactivate-key')?.addEventListener('click', async () => {
   } catch (err) {
     showToast(String(err), true);
   }
+});
+
+$('#btn-onboarding-dismiss')?.addEventListener('click', () => {
+  sessionStorage.setItem('opengon-onboarding-dismissed', '1');
+  $('#onboarding-banner')?.classList.add('hidden');
 });
 
 // Bootstrap

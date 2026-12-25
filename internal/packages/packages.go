@@ -737,12 +737,15 @@ func (m *Manager) defaultCatalog() []PackageItem {
 	return items
 }
 
-// InstallRecommendedStack installs a complete portable dev stack in 1 click (skipping already-installed packages).
+// InstallRecommendedStack installs a complete dev stack in 1 click (skipping already-installed packages).
 func (m *Manager) InstallRecommendedStack() error {
 	var ids []string
 	if runtime.GOOS == "windows" {
 		ids = []string{"php-8.4", "nginx-win", "mariadb-win", "composer", "adminer"}
 	} else {
+		if err := m.installLinuxSystemStack(); err != nil {
+			return err
+		}
 		ids = []string{"composer", "adminer"}
 	}
 
@@ -763,8 +766,134 @@ func (m *Manager) InstallRecommendedStack() error {
 			return fmt.Errorf("failed installing %s: %w", id, err)
 		}
 	}
-	m.log("info", "Recommended portable stack installed successfully!")
+	m.log("info", "Recommended stack installed successfully!")
 	return nil
+}
+
+// installLinuxSystemStack installs core runtimes (php, php-cgi, nginx, mariadb) using the distro package manager via pkexec.
+func (m *Manager) installLinuxSystemStack() error {
+	needPHP := !hasCommand("php")
+	needCGI := !hasCommand("php-cgi")
+	needNginx := !hasCommand("nginx")
+	needDB := !hasCommand("mariadbd") && !hasCommand("mysqld")
+
+	if !needPHP && !needCGI && !needNginx && !needDB {
+		m.log("info", "Core Linux runtimes (php, php-cgi, nginx, mariadb) are already installed")
+		return nil
+	}
+
+	var mgrName string
+	var args []string
+	switch {
+	case hasCommand("pacman"):
+		mgrName = "pacman"
+		pkgs := []string{}
+		if needPHP {
+			pkgs = append(pkgs, "php")
+		}
+		if needCGI {
+			pkgs = append(pkgs, "php-cgi")
+		}
+		if needNginx {
+			pkgs = append(pkgs, "nginx")
+		}
+		if needDB {
+			pkgs = append(pkgs, "mariadb")
+		}
+		args = append([]string{"pacman", "-S", "--noconfirm", "--needed"}, pkgs...)
+	case hasCommand("apt-get"):
+		mgrName = "apt-get"
+		pkgs := []string{}
+		if needPHP {
+			pkgs = append(pkgs, "php", "php-mysql")
+		}
+		if needCGI {
+			pkgs = append(pkgs, "php-cgi")
+		}
+		if needNginx {
+			pkgs = append(pkgs, "nginx")
+		}
+		if needDB {
+			pkgs = append(pkgs, "mariadb-server")
+		}
+		args = []string{"sh", "-c", "apt-get update && apt-get install -y " + strings.Join(pkgs, " ")}
+	case hasCommand("dnf"):
+		mgrName = "dnf"
+		pkgs := []string{}
+		if needPHP || needCGI {
+			pkgs = append(pkgs, "php", "php-cli", "php-mysqlnd")
+		}
+		if needNginx {
+			pkgs = append(pkgs, "nginx")
+		}
+		if needDB {
+			pkgs = append(pkgs, "mariadb-server")
+		}
+		args = append([]string{"dnf", "install", "-y"}, pkgs...)
+	case hasCommand("zypper"):
+		mgrName = "zypper"
+		pkgs := []string{}
+		if needPHP {
+			pkgs = append(pkgs, "php8")
+		}
+		if needCGI {
+			pkgs = append(pkgs, "php8-fastcgi")
+		}
+		if needNginx {
+			pkgs = append(pkgs, "nginx")
+		}
+		if needDB {
+			pkgs = append(pkgs, "mariadb")
+		}
+		args = append([]string{"zypper", "--non-interactive", "install"}, pkgs...)
+	default:
+		return fmt.Errorf("no supported Linux package manager found (pacman, apt-get, dnf, zypper); please install php, php-cgi, nginx, and mariadb manually")
+	}
+
+	m.log("info", fmt.Sprintf("Installing Linux stack via %s (polkit authorization required)...", mgrName))
+	m.emitProgress(DownloadProgress{
+		PackageID: "linux-stack",
+		Name:      fmt.Sprintf("System Stack (%s)", mgrName),
+		Percent:   25,
+		Stage:     "Installing php, php-cgi, nginx, mariadb...",
+	})
+
+	var cmd *exec.Cmd
+	if os.Geteuid() == 0 {
+		cmd = exec.Command(args[0], args[1:]...)
+	} else if hasCommand("pkexec") {
+		cmd = exec.Command("pkexec", args...)
+	} else {
+		return fmt.Errorf("pkexec not found; please run in terminal: sudo %s", strings.Join(args, " "))
+	}
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		msg := strings.TrimSpace(string(out))
+		if len(msg) > 260 {
+			msg = msg[len(msg)-260:]
+		}
+		m.emitProgress(DownloadProgress{PackageID: "linux-stack", Name: "System Stack", Error: err.Error(), Done: true})
+		return fmt.Errorf("%s install failed: %v (%s)", mgrName, err, msg)
+	}
+
+	// Initialize user-owned MariaDB data dir inside ~/opengon/data/mysql so it runs without root
+	if hasCommand("mariadb-install-db") {
+		dataDir := filepath.Join(m.cfgMgr.Get().RootDir, "data", "mysql")
+		if _, err := os.Stat(filepath.Join(dataDir, "mysql")); os.IsNotExist(err) {
+			_ = os.MkdirAll(dataDir, 0o755)
+			initCmd := exec.Command("mariadb-install-db", "--datadir="+dataDir, "--auth-root-authentication-method=normal")
+			_ = initCmd.Run()
+		}
+	}
+
+	m.emitProgress(DownloadProgress{PackageID: "linux-stack", Name: "System Stack", Percent: 100, Stage: "Installed", Done: true})
+	m.log("info", "Linux system stack installed successfully")
+	return nil
+}
+
+func hasCommand(name string) bool {
+	_, err := exec.LookPath(name)
+	return err == nil
 }
 
 // InstallPackage downloads, extracts, and post-configures a Quick-Add package by ID.
