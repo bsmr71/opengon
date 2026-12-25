@@ -1,9 +1,9 @@
 #!/usr/bin/env sh
 # Universal OpenGon Linux Installer (works on Debian/Ubuntu, Fedora, Arch, openSUSE, etc.)
-# Usage: curl -fsSL https://raw.githubusercontent.com/bsmr71/opengone/master/packaging/install.sh | sh
+# Usage: curl -fsSL https://raw.githubusercontent.com/bsmr71/opengon/master/packaging/install.sh | sh
 set -eu
 
-REPO="bsmr71/opengone"
+REPO="bsmr71/opengon"
 ARCH="$(uname -m)"
 if [ "$ARCH" != "x86_64" ] && [ "$ARCH" != "amd64" ]; then
   echo "Unsupported architecture: $ARCH (currently linux/amd64 is supported)" >&2

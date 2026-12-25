@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bsmr71/opengone/releases"><img src="https://img.shields.io/github/v/release/bsmr71/opengone?include_prereleases&style=flat-square&label=release" alt="Release" /></a>
+  <a href="https://github.com/bsmr71/opengon/releases"><img src="https://img.shields.io/github/v/release/bsmr71/opengon?include_prereleases&style=flat-square&label=release" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey?style=flat-square" alt="Platforms" />
   <a href="https://github.com/sponsors/bsmr71"><img src="https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?style=flat-square" alt="GitHub Sponsors" /></a>
@@ -37,9 +37,9 @@
 
 ## Download & Install
 
-> **Current Status**: Public Beta (`v1.0.0-beta.1`). Bug reports and feedback are very welcome via [GitHub Issues](https://github.com/bsmr71/opengone/issues).
+> **Current Status**: Public Beta (`v1.0.0-beta.1`). Bug reports and feedback are very welcome via [GitHub Issues](https://github.com/bsmr71/opengon/issues).
 
-Download the latest build from [GitHub Releases](https://github.com/bsmr71/opengone/releases):
+Download the latest build from [GitHub Releases](https://github.com/bsmr71/opengon/releases):
 
 | Platform / Distro | Package | Install Command / Notes |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Download the latest build from [GitHub Releases](https://github.com/bsmr71/openg
 | **Debian / Ubuntu / Mint / Pop!_OS** | `opengon-linux-amd64.deb` | `sudo apt install ./opengon-linux-amd64.deb` |
 | **Fedora / RHEL / Rocky / openSUSE** | `opengon-linux-amd64.rpm` | `sudo dnf install ./opengon-linux-amd64.rpm` |
 | **Arch / Manjaro / EndeavourOS** | `opengon-linux-amd64.pkg.tar.zst` | `sudo pacman -U ./opengon-linux-amd64.pkg.tar.zst` |
-| **Any Linux Distro (Universal)** | `opengon-linux-amd64.tar.gz` | `curl -fsSL https://raw.githubusercontent.com/bsmr71/opengone/master/packaging/install.sh \| sh` |
+| **Any Linux Distro (Universal)** | `opengon-linux-amd64.tar.gz` | `curl -fsSL https://raw.githubusercontent.com/bsmr71/opengon/master/packaging/install.sh \| sh` |
 
 ### First-Run Setup
 1. Launch **OpenGon**.

@@ -47,7 +47,7 @@ func GetDonationLinks() DonationLinks {
 		Mayar:          "",
 		LemonSqueezy:   "",
 		Saweria:        "",
-		RepoURL:        "https://github.com/bsmr71/opengone",
+		RepoURL:        "https://github.com/bsmr71/opengon",
 	}
 }
 

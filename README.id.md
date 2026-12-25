@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bsmr71/opengone/releases"><img src="https://img.shields.io/github/v/release/bsmr71/opengone?include_prereleases&style=flat-square&label=release" alt="Rilis" /></a>
+  <a href="https://github.com/bsmr71/opengon/releases"><img src="https://img.shields.io/github/v/release/bsmr71/opengon?include_prereleases&style=flat-square&label=release" alt="Rilis" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="Lisensi MIT" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey?style=flat-square" alt="Platform" />
   <a href="https://github.com/sponsors/bsmr71"><img src="https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?style=flat-square" alt="GitHub Sponsors" /></a>
@@ -37,9 +37,9 @@
 
 ## Unduh & Instalasi
 
-> **Status Saat Ini**: Public Beta (`v1.0.0-beta.1`). Laporan bug dan masukan sangat membantu pengembangan melalui [GitHub Issues](https://github.com/bsmr71/opengone/issues).
+> **Status Saat Ini**: Public Beta (`v1.0.0-beta.1`). Laporan bug dan masukan sangat membantu pengembangan melalui [GitHub Issues](https://github.com/bsmr71/opengon/issues).
 
-Unduh versi terbaru di halaman [GitHub Releases](https://github.com/bsmr71/opengone/releases):
+Unduh versi terbaru di halaman [GitHub Releases](https://github.com/bsmr71/opengon/releases):
 
 | Platform / Distro | Paket | Cara Instal / Keterangan |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Unduh versi terbaru di halaman [GitHub Releases](https://github.com/bsmr71/openg
 | **Debian / Ubuntu / Mint / Pop!_OS** | `opengon-linux-amd64.deb` | `sudo apt install ./opengon-linux-amd64.deb` |
 | **Fedora / RHEL / Rocky / openSUSE** | `opengon-linux-amd64.rpm` | `sudo dnf install ./opengon-linux-amd64.rpm` |
 | **Arch / Manjaro / EndeavourOS** | `opengon-linux-amd64.pkg.tar.zst` | `sudo pacman -U ./opengon-linux-amd64.pkg.tar.zst` |
-| **Semua Distro Linux (Universal)** | `opengon-linux-amd64.tar.gz` | `curl -fsSL https://raw.githubusercontent.com/bsmr71/opengone/master/packaging/install.sh \| sh` |
+| **Semua Distro Linux (Universal)** | `opengon-linux-amd64.tar.gz` | `curl -fsSL https://raw.githubusercontent.com/bsmr71/opengon/master/packaging/install.sh \| sh` |
 
 ### Langkah Awal Pemakaian
 1. Jalankan **OpenGon**.

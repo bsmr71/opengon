@@ -15,7 +15,7 @@ import (
 
 const (
 	CurrentVersion = "1.0.0-beta.2"
-	DefaultRepo    = "bsmr71/opengone"
+	DefaultRepo    = "bsmr71/opengon"
 )
 
 // ReleaseInfo summarizes the latest GitHub Release check result.

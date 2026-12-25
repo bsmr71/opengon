@@ -1464,7 +1464,7 @@ $('#btn-check-app-update')?.addEventListener('click', () => checkAndRenderAboutU
 $('#btn-install-app-update')?.addEventListener('click', async () => {
   if (!latestReleaseInfo) return;
   if (!latestReleaseInfo.assetUrl) {
-    OpenURL(latestReleaseInfo.releaseUrl || 'https://github.com/bsmr71/opengone/releases');
+    OpenURL(latestReleaseInfo.releaseUrl || 'https://github.com/bsmr71/opengon/releases');
     return;
   }
   const btn = $('#btn-install-app-update');
@@ -1483,9 +1483,9 @@ $('#btn-install-app-update')?.addEventListener('click', async () => {
   }
 });
 
-$('#btn-about-repo')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengone'));
-$('#btn-about-releases')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengone/releases'));
-$('#btn-about-issues')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengone/issues'));
+$('#btn-about-repo')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengon'));
+$('#btn-about-releases')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengon/releases'));
+$('#btn-about-issues')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengon/issues'));
 $('#btn-about-support')?.addEventListener('click', () => {
   switchTab('tools');
   const panel = $('#support-panel');

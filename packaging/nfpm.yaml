@@ -9,7 +9,7 @@ description: |
   Free & Open-Source Universal Local Development Environment.
   Lightweight, portable multi-language dev stack (Nginx, Apache, Multi-PHP,
   MySQL/MariaDB, PostgreSQL, Redis, Mailpit, Database Studio, Auto *.test & SSL).
-homepage: "https://github.com/bsmr71/opengone"
+homepage: "https://github.com/bsmr71/opengon"
 license: "MIT"
 
 contents:
