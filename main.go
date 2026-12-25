@@ -25,9 +25,13 @@ func main() {
 			Assets: assets,
 		},
 		BackgroundColour:  &options.RGBA{R: 244, G: 245, B: 247, A: 1},
-		HideWindowOnClose: runtime.GOOS == "windows",
-		OnStartup:         app.startup,
-		OnShutdown:        app.shutdown,
+		HideWindowOnClose: runtime.GOOS == "windows" || runtime.GOOS == "linux",
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId:               "id.bsmrlab.opengon.v1",
+			OnSecondInstanceLaunch: app.onSecondInstanceLaunch,
+		},
+		OnStartup:  app.startup,
+		OnShutdown: app.shutdown,
 		Bind: []interface{}{
 			app,
 		},

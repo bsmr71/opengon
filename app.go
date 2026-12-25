@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/wailsapp/wails/v2/pkg/options"
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"opengon/internal/cmdutil"
@@ -85,6 +86,13 @@ func NewApp() *App {
 	})
 
 	return app
+}
+
+func (a *App) onSecondInstanceLaunch(_ options.SecondInstanceData) {
+	if a.ctx != nil {
+		wailsRuntime.WindowUnminimise(a.ctx)
+		wailsRuntime.WindowShow(a.ctx)
+	}
 }
 
 func (a *App) startup(ctx context.Context) {
