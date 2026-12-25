@@ -17,6 +17,8 @@ export function ActivateSupporterKey(arg1:string):Promise<supporter.Status>;
 
 export function AddToPath():Promise<string>;
 
+export function BackupSite(arg1:string):Promise<string>;
+
 export function CheckAppUpdate():Promise<updater.ReleaseInfo>;
 
 export function ClearLogs():Promise<void>;

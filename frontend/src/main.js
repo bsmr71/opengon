@@ -24,6 +24,7 @@ import {
   RunArtisan,
   CreateSite,
   SyncVHosts,
+  BackupSite,
   GetVersions,
   SetActiveRuntime,
   GetPHPExtensions,
@@ -259,6 +260,7 @@ async function loadSites() {
             <div class="row-title">
               <span>${escapeHTML(s.name)}</span>
               <span class="badge">${escapeHTML(s.framework)}</span>
+              ${String(s.url || '').startsWith('https://') ? `<span class="badge running">HTTPS</span>` : ''}
               ${s.proxyPort ? `<span class="badge">:${s.proxyPort}</span>` : ''}
               ${s.devRunning ? `<span class="badge running">Running</span>` : ''}
             </div>
@@ -273,6 +275,8 @@ async function loadSites() {
                 : ''
             }
             ${s.hasEnv ? `<button class="btn btn-default btn-sm" data-edit-env="${escapeHTML(s.path)}">.env</button>` : ''}
+            <button class="btn btn-default btn-sm" data-copy-url="${escapeHTML(s.url)}" title="Copy ${escapeHTML(s.url)}">Copy</button>
+            <button class="btn btn-default btn-sm" data-backup-site="${escapeHTML(s.name)}" title="Save .zip snapshot to backups/">Backup</button>
             <button class="btn btn-default btn-sm" data-open-code="${escapeHTML(s.path)}">Code</button>
             <button class="btn btn-default btn-sm" data-open-dir="${escapeHTML(s.path)}">Folder</button>
             <button class="btn btn-primary btn-sm" data-smart-open="${escapeHTML(s.name)}">Open</button>
@@ -303,6 +307,30 @@ async function loadSites() {
     );
     el.querySelectorAll('[data-open-dir]').forEach((b) =>
       b.addEventListener('click', () => OpenFolder(b.dataset.openDir))
+    );
+    el.querySelectorAll('[data-copy-url]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const u = b.dataset.copyUrl || '';
+        if (navigator.clipboard) navigator.clipboard.writeText(u);
+        showToast(`Copied ${u}`);
+      })
+    );
+    el.querySelectorAll('[data-backup-site]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const name = b.dataset.backupSite;
+        const orig = b.textContent;
+        b.disabled = true;
+        b.textContent = 'Zipping...';
+        try {
+          const outPath = await BackupSite(name);
+          showToast(`Snapshot saved: ${outPath}`);
+        } catch (err) {
+          showToast(String(err), true);
+        } finally {
+          b.disabled = false;
+          b.textContent = orig;
+        }
+      })
     );
     el.querySelectorAll('[data-open-code]').forEach((b) =>
       b.addEventListener('click', async () => {
@@ -618,8 +646,21 @@ async function loadProcfile() {
   );
 }
 
-// --- Logs ---
-function appendLogLine(entry) {
+// --- Logs (with live source filter, search, & copy) ---
+let allLogEntries = [];
+
+function matchesLogFilter(entry) {
+  const src = ($('#logs-source-filter')?.value || '').toLowerCase();
+  const q = ($('#logs-search')?.value || '').trim().toLowerCase();
+  if (src && (entry.source || '').toLowerCase() !== src) return false;
+  if (q) {
+    const hay = `${entry.timestamp || ''} ${entry.source || ''} ${entry.level || ''} ${entry.message || ''}`.toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function renderLogLine(entry) {
   const box = $('#logs-box');
   const div = document.createElement('div');
   div.className = 'log-line';
@@ -629,14 +670,42 @@ function appendLogLine(entry) {
     <span class="log-msg ${escapeHTML(entry.level)}">${escapeHTML(entry.message)}</span>
   `;
   box.appendChild(div);
+}
+
+function renderFilteredLogs() {
+  const box = $('#logs-box');
+  if (!box) return;
+  box.innerHTML = '';
+  allLogEntries.filter(matchesLogFilter).forEach(renderLogLine);
   box.scrollTop = box.scrollHeight;
 }
 
-async function loadLogs() {
-  const list = (await GetLogs()) || [];
-  $('#logs-box').innerHTML = '';
-  list.forEach(appendLogLine);
+function appendLogLine(entry) {
+  allLogEntries.push(entry);
+  if (allLogEntries.length > 1000) allLogEntries = allLogEntries.slice(-800);
+  if (matchesLogFilter(entry)) {
+    renderLogLine(entry);
+    const box = $('#logs-box');
+    if (box) box.scrollTop = box.scrollHeight;
+  }
 }
+
+async function loadLogs() {
+  allLogEntries = (await GetLogs()) || [];
+  renderFilteredLogs();
+}
+
+$('#logs-source-filter')?.addEventListener('change', renderFilteredLogs);
+$('#logs-search')?.addEventListener('input', renderFilteredLogs);
+$('#btn-copy-logs')?.addEventListener('click', () => {
+  const text = allLogEntries
+    .filter(matchesLogFilter)
+    .map((e) => `${e.timestamp} [${e.source}] (${e.level}) ${e.message}`)
+    .join('\n');
+  if (!text) return showToast('No logs to copy', true);
+  if (navigator.clipboard) navigator.clipboard.writeText(text);
+  showToast(`Copied ${text.split('\n').length} log line(s)`);
+});
 
 // --- Config ---
 async function loadConfig() {
@@ -1235,42 +1304,57 @@ function renderDatabasesOverview() {
 
 $('#dbs-filter').addEventListener('input', (e) => renderDBSidebarList(e.target.value));
 
+let allTables = [];
+let lastDBResult = null;
+
+function renderDBTablesList(filter = '') {
+  const el = $('#dbs-tables');
+  const q = filter.trim().toLowerCase();
+  const filtered = allTables.filter((t) => !q || t.name.toLowerCase().includes(q));
+  if (filtered.length === 0) {
+    el.innerHTML = `<div class="muted" style="padding:6px;">No tables</div>`;
+    return;
+  }
+  el.innerHTML = filtered
+    .map(
+      (t) => `
+      <div class="db-item ${t.name === activeTable ? 'active' : ''}" data-tbl="${escapeHTML(t.name)}">
+        <span>${escapeHTML(t.name)}</span>
+        <span class="muted" style="margin:0;font-size:10.5px;">${t.rows}</span>
+      </div>
+    `
+    )
+    .join('');
+
+  el.querySelectorAll('.db-item').forEach((item) => {
+    item.addEventListener('click', async () => {
+      activeTable = item.dataset.tbl;
+      el.querySelectorAll('.db-item').forEach((x) => x.classList.toggle('active', x.dataset.tbl === activeTable));
+      switchDBSubTab('data');
+    });
+  });
+}
+
+$('#dbs-table-filter')?.addEventListener('input', (e) => renderDBTablesList(e.target.value));
+
 async function dbLoadTables() {
   try {
-    const tables = (await DBListTables(getActiveConn())) || [];
+    allTables = (await DBListTables(getActiveConn())) || [];
     appendSQLLog(`SHOW TABLES FROM ${activeDB};`);
-    const el = $('#dbs-tables');
-    if (tables.length === 0) {
-      el.innerHTML = `<div class="muted" style="padding:6px;">No tables</div>`;
-      return;
-    }
-    el.innerHTML = tables
-      .map(
-        (t) => `
-        <div class="db-item ${t.name === activeTable ? 'active' : ''}" data-tbl="${escapeHTML(t.name)}">
-          <span>${escapeHTML(t.name)}</span>
-          <span class="muted" style="margin:0;font-size:10.5px;">${t.rows}</span>
-        </div>
-      `
-      )
-      .join('');
-
-    el.querySelectorAll('.db-item').forEach((item) => {
-      item.addEventListener('click', async () => {
-        activeTable = item.dataset.tbl;
-        el.querySelectorAll('.db-item').forEach((x) => x.classList.toggle('active', x.dataset.tbl === activeTable));
-        switchDBSubTab('data');
-      });
-    });
+    renderDBTablesList($('#dbs-table-filter')?.value || '');
   } catch (err) {
     showToast(String(err), true);
   }
 }
 
 function renderDBResult(res) {
+  lastDBResult = res;
   if (res.executedSql) appendSQLLog(`${res.executedSql}  /* ${res.message} (${res.durationMs} ms) */`);
   const wrap = $('#dbs-result');
-  if (!res.columns || res.columns.length === 0) {
+  const hasRows = res.columns && res.columns.length > 0;
+  $('#btn-dbs-csv')?.classList.toggle('hidden', !hasRows);
+  $('#btn-dbs-json')?.classList.toggle('hidden', !hasRows);
+  if (!hasRows) {
     wrap.innerHTML = `<div class="db-result-empty">${escapeHTML(res.message || 'Query executed.')}</div>`;
     return;
   }
@@ -1280,6 +1364,41 @@ function renderDBResult(res) {
     .join('');
   wrap.innerHTML = `<table class="db-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
+
+function triggerFileDownload(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+$('#btn-dbs-csv')?.addEventListener('click', () => {
+  if (!lastDBResult || !lastDBResult.columns?.length) return;
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [
+    lastDBResult.columns.map(esc).join(','),
+    ...(lastDBResult.rows || []).map((r) => r.map(esc).join(',')),
+  ];
+  triggerFileDownload(`${activeTable || activeDB || 'query'}.csv`, lines.join('\r\n'), 'text/csv;charset=utf-8');
+  showToast('Exported CSV');
+});
+
+$('#btn-dbs-json')?.addEventListener('click', () => {
+  if (!lastDBResult || !lastDBResult.columns?.length) return;
+  const cols = lastDBResult.columns;
+  const objs = (lastDBResult.rows || []).map((r) => {
+    const o = {};
+    cols.forEach((c, i) => { o[c] = r[i]; });
+    return o;
+  });
+  triggerFileDownload(`${activeTable || activeDB || 'query'}.json`, JSON.stringify(objs, null, 2), 'application/json');
+  showToast('Exported JSON');
+});
 
 async function dbBrowseActiveTable() {
   try {
@@ -1332,9 +1451,47 @@ $('#btn-dbs-newdb').addEventListener('click', async () => {
   }
 });
 
+function loadQueryHistory() {
+  try {
+    return JSON.parse(localStorage.getItem('opengon-sql-history') || '[]');
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveQueryHistory(q) {
+  let hist = loadQueryHistory().filter((x) => x !== q);
+  hist.unshift(q);
+  hist = hist.slice(0, 15);
+  localStorage.setItem('opengon-sql-history', JSON.stringify(hist));
+  renderQueryHistory();
+}
+
+function renderQueryHistory() {
+  const sel = $('#dbs-history');
+  if (!sel) return;
+  const hist = loadQueryHistory();
+  sel.innerHTML =
+    `<option value="">Query history (${hist.length})...</option>` +
+    hist
+      .map((q, i) => `<option value="${i}">${escapeHTML(q.replace(/\s+/g, ' ').slice(0, 64))}</option>`)
+      .join('');
+}
+
+$('#dbs-history')?.addEventListener('change', (e) => {
+  const idx = parseInt(e.target.value, 10);
+  const hist = loadQueryHistory();
+  if (!Number.isNaN(idx) && hist[idx]) {
+    $('#dbs-sql').value = hist[idx];
+  }
+  e.target.value = '';
+});
+renderQueryHistory();
+
 async function runSQL() {
   const q = $('#dbs-sql').value.trim();
   if (!q) return;
+  saveQueryHistory(q);
   try {
     renderDBResult(await DBExecuteQuery(getActiveConn(), q));
   } catch (err) {
@@ -1439,6 +1596,40 @@ $('#btn-onboarding-dismiss')?.addEventListener('click', () => {
 // --- About & Cross-OS Auto-Updater ---
 let latestReleaseInfo = null;
 
+function renderSimpleMarkdown(md = '') {
+  const esc = escapeHTML(md);
+  const lines = esc.split(/\r?\n/);
+  let html = '';
+  let inList = false;
+  const fmtInline = (s) =>
+    s
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || line === '---' || line.startsWith('|')) {
+      if (inList) { html += '</ul>'; inList = false; }
+      continue;
+    }
+    if (line.startsWith('### ')) {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<h4>${fmtInline(line.slice(4))}</h4>`;
+    } else if (line.startsWith('## ')) {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<h3>${fmtInline(line.slice(3))}</h3>`;
+    } else if (line.startsWith('- ') || line.startsWith('* ')) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += `<li>${fmtInline(line.slice(2))}</li>`;
+    } else {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<p>${fmtInline(line)}</p>`;
+    }
+  }
+  if (inList) html += '</ul>';
+  return html;
+}
+
 async function loadAbout(forceCheck = false) {
   try {
     const ver = await GetAppVersion();
@@ -1473,7 +1664,7 @@ async function checkAndRenderAboutUpdate() {
         installBtn.textContent = info.assetName ? `Update to v${info.latestVersion}` : `Download v${info.latestVersion}`;
       }
       if (notesEl && info.releaseNotes) {
-        notesEl.textContent = info.releaseNotes;
+        notesEl.innerHTML = renderSimpleMarkdown(info.releaseNotes);
         notesEl.classList.remove('hidden');
       }
     } else {

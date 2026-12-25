@@ -79,7 +79,14 @@ func DefaultConfig() Config {
 
 // NewManager initializes the config manager, creating directories and defaults if needed.
 func NewManager() (*Manager, error) {
+	return NewManagerWithRoot(DefaultRootDir())
+}
+
+// NewManagerWithRoot initializes a config manager rooted at a specific directory.
+func NewManagerWithRoot(rootDir string) (*Manager, error) {
 	def := DefaultConfig()
+	def.RootDir = rootDir
+	def.WWWDir = filepath.Join(rootDir, "www")
 	cfgDir := filepath.Join(def.RootDir, "usr")
 	cfgPath := filepath.Join(cfgDir, "opengon.json")
 

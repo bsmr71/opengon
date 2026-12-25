@@ -396,6 +396,15 @@ func (a *App) SyncVHosts() (vhost.SyncResult, error) {
 	return res, nil
 }
 
+func (a *App) BackupSite(name string) (string, error) {
+	outPath, err := a.vhostMgr.BackupSite(name)
+	if err != nil {
+		return "", err
+	}
+	a.svcMgr.AppendLog("vhost", "info", fmt.Sprintf("Created snapshot for %s -> %s", name, outPath))
+	return outPath, nil
+}
+
 // --- Multi-Version Runtime Switcher & PHP Extensions ---
 
 func (a *App) GetVersions(kind string) []rtmgr.VersionItem {

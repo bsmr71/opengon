@@ -599,3 +599,25 @@ code { background: var(--hover); padding: 1px 4px; border-radius: 4px; font-fami
   background: var(--surface-alt);
   margin-bottom: 10px;
 }
+
+.release-notes-md {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  max-height: 210px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  user-select: text;
+}
+.release-notes-md h3, .release-notes-md h4 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.release-notes-md h3:first-child, .release-notes-md h4:first-child { margin-top: 0; }
+.release-notes-md ul { margin: 4px 0 8px; padding-left: 18px; }
+.release-notes-md li { margin-bottom: 3px; }
+.release-notes-md p { margin: 4px 0; }

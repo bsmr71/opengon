@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	CurrentVersion = "1.0.0-beta.4"
+	CurrentVersion = "1.0.0-beta.5"
 	DefaultRepo    = "bsmr71/opengon"
 )
 
@@ -153,14 +153,41 @@ func DownloadAndInstall(assetURL, assetName string) (string, error) {
 
 	if runtime.GOOS == "windows" {
 		if strings.HasSuffix(strings.ToLower(destPath), ".exe") {
-			// NSIS installers require UAC elevation; launch via PowerShell Start-Process -Verb RunAs (ShellExecute)
-			ps := fmt.Sprintf("Start-Process -FilePath '%s' -Verb RunAs", strings.ReplaceAll(destPath, "'", "''"))
+			// Full silent auto-update: wait for current OpenGon to exit, run NSIS silently (/S /D=<dir>), then relaunch OpenGon!
+			exePath, _ := os.Executable()
+			installDir := filepath.Dir(exePath)
+			if installDir == "" || installDir == "." {
+				installDir = `C:\opengon`
+			}
+			relaunchExe := filepath.Join(installDir, "OpenGon.exe")
+			if exePath != "" {
+				relaunchExe = exePath
+			}
+			scriptPath := filepath.Join(tmpDir, "apply-update.ps1")
+			script := fmt.Sprintf(`$ErrorActionPreference = 'SilentlyContinue'
+for ($i = 0; $i -lt 30; $i++) {
+  if (-not (Get-Process -Id %d -ErrorAction SilentlyContinue)) { break }
+  Start-Sleep -Milliseconds 300
+}
+Start-Sleep -Milliseconds 400
+$p = Start-Process -FilePath '%s' -ArgumentList '/S', '/D=%s' -Wait -PassThru
+Start-Sleep -Milliseconds 500
+if (Test-Path '%s') {
+  Start-Process -FilePath '%s'
+} elseif (Test-Path 'C:\opengon\OpenGon.exe') {
+  Start-Process -FilePath 'C:\opengon\OpenGon.exe'
+}
+`, os.Getpid(), strings.ReplaceAll(destPath, "'", "''"), strings.ReplaceAll(installDir, "'", "''"), strings.ReplaceAll(relaunchExe, "'", "''"), strings.ReplaceAll(relaunchExe, "'", "''"))
+			if err := os.WriteFile(scriptPath, []byte(script), 0o644); err != nil {
+				return destPath, err
+			}
+			ps := fmt.Sprintf("Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File','%s' -Verb RunAs", strings.ReplaceAll(scriptPath, "'", "''"))
 			cmd := exec.Command("powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps)
 			cmdutil.HideWindow(cmd)
 			if err := cmd.Start(); err != nil {
-				return destPath, fmt.Errorf("downloaded to %s but failed to launch installer: %w", destPath, err)
+				return destPath, fmt.Errorf("downloaded to %s but failed to launch silent updater: %w", destPath, err)
 			}
-			return fmt.Sprintf("Installer launched (%s). Accept the UAC prompt and follow the wizard to complete the update.", assetName), nil
+			return fmt.Sprintf("Updating silently (%s)... Accept UAC and OpenGon will relaunch automatically.", assetName), nil
 		}
 		return fmt.Sprintf("Downloaded update to %s", destPath), nil
 	}

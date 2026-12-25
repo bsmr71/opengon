@@ -10,6 +10,10 @@ export function AddToPath() {
   return window['go']['main']['App']['AddToPath']();
 }
 
+export function BackupSite(arg1) {
+  return window['go']['main']['App']['BackupSite'](arg1);
+}
+
 export function CheckAppUpdate() {
   return window['go']['main']['App']['CheckAppUpdate']();
 }

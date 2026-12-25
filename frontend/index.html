@@ -219,21 +219,32 @@
               <div class="db-pane-title">Databases</div>
               <div id="dbs-list" class="db-items"></div>
               <div class="db-pane-title" style="margin-top:8px;">Tables</div>
+              <input type="text" id="dbs-table-filter" placeholder="Filter tables..." style="margin:4px 0 6px;" />
               <div id="dbs-tables" class="db-items"><div class="muted" style="padding:6px;">Select a database</div></div>
             </div>
 
             <div class="db-workspace">
-              <div class="row-actions" style="justify-content:space-between;">
+              <div class="row-actions" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
                 <div class="subtabs">
                   <button class="subtab-btn db-subtab active" data-dbtab="overview">Databases</button>
                   <button class="subtab-btn db-subtab" data-dbtab="data">Data</button>
                   <button class="subtab-btn db-subtab" data-dbtab="structure">Structure</button>
                   <button class="subtab-btn db-subtab" data-dbtab="query">Query</button>
                 </div>
-                <button id="btn-dbs-run" class="btn btn-primary btn-sm hidden">Run SQL (Ctrl+Enter)</button>
+                <div class="row-actions">
+                  <button id="btn-dbs-csv" class="btn btn-default btn-sm hidden" title="Export visible result as CSV">CSV</button>
+                  <button id="btn-dbs-json" class="btn btn-default btn-sm hidden" title="Export visible result as JSON">JSON</button>
+                  <button id="btn-dbs-run" class="btn btn-primary btn-sm hidden">Run SQL (Ctrl+Enter)</button>
+                </div>
               </div>
 
               <div id="dbs-query-wrap" class="surface db-query-box hidden">
+                <div class="row-actions" style="justify-content:space-between;margin-bottom:6px;">
+                  <span class="muted" style="margin:0;">SQL Editor</span>
+                  <select id="dbs-history" class="compact-select" style="max-width:260px;font-size:11.5px;">
+                    <option value="">Query history...</option>
+                  </select>
+                </div>
                 <textarea id="dbs-sql" class="code-editor" rows="4" placeholder="SELECT * FROM users LIMIT 100;"></textarea>
               </div>
 
@@ -417,9 +428,24 @@
 
       <!-- TAB 6: LOGS -->
       <section id="tab-logs" class="tab-panel">
-        <div class="section-row">
+        <div class="section-row" style="flex-wrap:wrap;gap:8px;">
           <h2 data-i18n="logs_title">Logs</h2>
-          <button id="btn-clear-logs" class="link-btn" data-i18n="clear">Clear</button>
+          <div class="row-actions" style="flex-wrap:wrap;">
+            <select id="logs-source-filter" class="compact-select" style="font-size:12px;">
+              <option value="">All sources</option>
+              <option value="nginx">nginx</option>
+              <option value="php-server">php-server</option>
+              <option value="mysql">mysql</option>
+              <option value="packages">packages</option>
+              <option value="vhost">vhost</option>
+              <option value="updater">updater</option>
+              <option value="ports">ports</option>
+              <option value="supporter">supporter</option>
+            </select>
+            <input type="text" id="logs-search" placeholder="Search logs..." style="width:170px;" />
+            <button id="btn-copy-logs" class="btn btn-default btn-sm">Copy Logs</button>
+            <button id="btn-clear-logs" class="link-btn" data-i18n="clear">Clear</button>
+          </div>
         </div>
         <div id="logs-box" class="logs-box"></div>
       </section>
@@ -449,7 +475,7 @@
           <div id="about-update-status" class="muted" style="margin:12px 0 0;padding-top:10px;border-top:1px solid var(--border);">
             Click "Check for Updates" to check GitHub Releases for your OS.
           </div>
-          <pre id="about-release-notes" class="code-editor hidden" style="margin:10px 0 0;padding:10px;background:var(--surface-alt);border:1px solid var(--border);border-radius:6px;max-height:180px;overflow:auto;white-space:pre-wrap;"></pre>
+          <div id="about-release-notes" class="release-notes-md hidden"></div>
         </div>
 
         <div class="surface card" style="margin-top:12px;">
