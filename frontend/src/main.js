@@ -73,6 +73,9 @@ import {
   DeactivateSupporterKey,
   GetDonationLinks,
   GetSystemInfo,
+  InspectDefaultPorts,
+  InspectPort,
+  KillPortPID,
   OpenWeb,
   OpenURL,
   OpenRootFolder,
@@ -120,6 +123,7 @@ function switchTab(tabName) {
   if (tabName === 'tools') {
     loadPackages();
     loadProcfile();
+    loadPorts();
   }
   if (tabName === 'logs') loadLogs();
   if (tabName === 'about') loadAbout();
@@ -193,9 +197,13 @@ function renderServices(list) {
         if (btn.dataset.action === 'start') await StartService(btn.dataset.id);
         if (btn.dataset.action === 'stop') await StopService(btn.dataset.id);
         if (btn.dataset.action === 'restart') await RestartService(btn.dataset.id);
+        $('#port-conflict-banner')?.classList.add('hidden');
         renderServices(await GetServices());
       } catch (err) {
         showToast(String(err), true);
+        if (btn.dataset.action === 'start' || btn.dataset.action === 'restart') {
+          checkServicePortConflict(btn.dataset.id);
+        }
       }
     });
   });
@@ -1509,6 +1517,111 @@ $('#btn-install-app-update')?.addEventListener('click', async () => {
 $('#btn-about-repo')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengon'));
 $('#btn-about-releases')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengon/releases'));
 $('#btn-about-issues')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengon/issues'));
+$('#btn-about-author')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71'));
+
+// --- Port Conflict Inspector & 1-Click Kill ---
+let pendingConflict = null;
+
+async function checkServicePortConflict(serviceId) {
+  const svc = services.find((s) => s.id === serviceId);
+  if (!svc || !svc.port) return;
+  try {
+    const st = await InspectPort(svc.port);
+    if (st && st.inUse && st.pid > 0) {
+      pendingConflict = { serviceId, port: st.port, pid: st.pid, name: st.processName || `PID ${st.pid}` };
+      $('#port-conflict-title').textContent = `Port ${st.port} is occupied by ${pendingConflict.name} (PID ${st.pid})`;
+      $('#port-conflict-desc').textContent = `${svc.name} could not bind to port ${st.port}. Kill the blocking process and retry starting ${svc.name}?`;
+      $('#port-conflict-banner')?.classList.remove('hidden');
+    }
+  } catch (_) {}
+}
+
+$('#btn-port-kill-retry')?.addEventListener('click', async () => {
+  if (!pendingConflict) return;
+  const { serviceId, pid, name } = pendingConflict;
+  try {
+    await KillPortPID(pid);
+    showToast(`Killed ${name} (PID ${pid}), retrying...`);
+    $('#port-conflict-banner')?.classList.add('hidden');
+    pendingConflict = null;
+    await StartService(serviceId);
+    renderServices(await GetServices());
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+$('#btn-port-conflict-close')?.addEventListener('click', () => {
+  pendingConflict = null;
+  $('#port-conflict-banner')?.classList.add('hidden');
+});
+
+async function loadPorts() {
+  const el = $('#ports-list');
+  if (!el) return;
+  try {
+    const list = await InspectDefaultPorts();
+    renderPortsList(list || []);
+  } catch (err) {
+    el.innerHTML = `<div class="row-card muted">${escapeHTML(String(err))}</div>`;
+  }
+}
+
+function renderPortsList(list) {
+  const el = $('#ports-list');
+  if (!el) return;
+  el.innerHTML = list
+    .map((p) => {
+      const statusText = p.inUse
+        ? `${p.processName || 'In use'}${p.pid ? ' • PID ' + p.pid : ''}`
+        : 'Free (available)';
+      return `
+        <div class="row-card">
+          <div>
+            <div class="row-title">
+              <span class="dot ${p.inUse ? 'running' : 'stopped'}"></span>
+              <span>Port ${p.port}</span>
+              <span class="badge">${escapeHTML(p.label || '')}</span>
+            </div>
+            <div class="row-sub">${escapeHTML(statusText)}</div>
+          </div>
+          <div class="row-actions">
+            ${p.inUse && p.pid > 0 ? `<button class="btn btn-danger-outline btn-sm" data-kill-pid="${p.pid}" data-kill-name="${escapeHTML(p.processName || 'PID ' + p.pid)}">Kill PID ${p.pid}</button>` : '<span class="badge">Free</span>'}
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  el.querySelectorAll('[data-kill-pid]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const pid = parseInt(btn.dataset.killPid, 10);
+      const name = btn.dataset.killName || `PID ${pid}`;
+      if (!confirm(`Terminate ${name} (PID ${pid})?`)) return;
+      try {
+        await KillPortPID(pid);
+        showToast(`Killed ${name} (PID ${pid})`);
+        await loadPorts();
+        renderServices(await GetServices());
+      } catch (err) {
+        showToast(String(err), true);
+      }
+    });
+  });
+}
+
+$('#btn-refresh-ports')?.addEventListener('click', loadPorts);
+$('#btn-check-custom-port')?.addEventListener('click', async () => {
+  const port = parseInt($('#custom-port-input')?.value || '', 10);
+  if (!port || port < 1 || port > 65535) return showToast('Enter a valid port (1-65535)', true);
+  try {
+    const st = await InspectPort(port);
+    const list = await InspectDefaultPorts();
+    renderPortsList([st, ...(list || []).filter((x) => x.port !== port)]);
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
 $('#btn-about-support')?.addEventListener('click', () => {
   switchTab('tools');
   const panel = $('#support-panel');

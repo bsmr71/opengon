@@ -142,6 +142,14 @@ export function GetVersions(arg1) {
   return window['go']['main']['App']['GetVersions'](arg1);
 }
 
+export function InspectDefaultPorts() {
+  return window['go']['main']['App']['InspectDefaultPorts']();
+}
+
+export function InspectPort(arg1) {
+  return window['go']['main']['App']['InspectPort'](arg1);
+}
+
 export function InstallAppUpdate(arg1, arg2) {
   return window['go']['main']['App']['InstallAppUpdate'](arg1, arg2);
 }
@@ -152,6 +160,10 @@ export function InstallPackage(arg1) {
 
 export function InstallRecommendedStack() {
   return window['go']['main']['App']['InstallRecommendedStack']();
+}
+
+export function KillPortPID(arg1) {
+  return window['go']['main']['App']['KillPortPID'](arg1);
 }
 
 export function LaunchHeidiSQL() {

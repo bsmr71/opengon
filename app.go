@@ -773,6 +773,32 @@ func (a *App) GetDonationLinks() supporter.DonationLinks {
 
 func (a *App) GetSystemInfo() system.SystemInfo { return system.GetSystemInfo() }
 
+func (a *App) InspectDefaultPorts() []system.PortStatus {
+	cfg := a.cfgMgr.Get()
+	ports := []system.PortStatus{
+		{Port: cfg.HTTPPort, Label: "HTTP (Web)"},
+		{Port: cfg.HTTPSPort, Label: "HTTPS (SSL)"},
+		{Port: cfg.MySQLPort, Label: "MySQL / MariaDB"},
+		{Port: cfg.PostgresPort, Label: "PostgreSQL"},
+		{Port: cfg.RedisPort, Label: "Redis"},
+		{Port: cfg.MailpitPort, Label: "Mailpit UI"},
+	}
+	return system.InspectPorts(ports)
+}
+
+func (a *App) InspectPort(port int) system.PortStatus {
+	return system.InspectPort(port, fmt.Sprintf("Port %d", port))
+}
+
+func (a *App) KillPortPID(pid int) error {
+	if err := system.KillPID(pid); err != nil {
+		return err
+	}
+	a.svcMgr.AppendLog("ports", "info", fmt.Sprintf("Terminated process PID %d", pid))
+	a.svcMgr.Discover()
+	return nil
+}
+
 func (a *App) OpenWeb() error {
 	cfg := a.cfgMgr.Get()
 	return system.OpenBrowser(fmt.Sprintf("http://127.0.0.1:%d", cfg.HTTPPort))

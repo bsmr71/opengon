@@ -406,6 +406,26 @@ export namespace supporter {
 
 export namespace system {
 	
+	export class PortStatus {
+	    port: number;
+	    label: string;
+	    inUse: boolean;
+	    pid: number;
+	    processName: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new PortStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.port = source["port"];
+	        this.label = source["label"];
+	        this.inUse = source["inUse"];
+	        this.pid = source["pid"];
+	        this.processName = source["processName"];
+	    }
+	}
 	export class SystemInfo {
 	    os: string;
 	    arch: string;

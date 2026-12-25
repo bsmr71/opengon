@@ -58,6 +58,20 @@
           </div>
         </div>
 
+        <!-- Port Conflict Banner (auto-shown when a service fails due to an occupied port) -->
+        <div id="port-conflict-banner" class="surface card hidden" style="margin-bottom:12px;border-color:var(--red);">
+          <div class="row-actions" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div id="port-conflict-title" class="fw-600" style="color:var(--red);">Port Conflict Detected</div>
+              <div id="port-conflict-desc" class="muted" style="margin:2px 0 0;"></div>
+            </div>
+            <div class="row-actions">
+              <button id="btn-port-kill-retry" class="btn btn-danger btn-sm">Kill &amp; Retry</button>
+              <button id="btn-port-conflict-close" class="btn btn-subtle btn-sm">Dismiss</button>
+            </div>
+          </div>
+        </div>
+
         <div class="action-bar surface">
           <div class="row-actions">
             <button id="btn-toggle-all" class="btn btn-primary" data-i18n="start_all">Start All</button>
@@ -363,6 +377,18 @@
           </form>
         </details>
 
+        <details id="ports-panel" class="surface accordion" style="margin-top:10px;">
+          <summary data-i18n="ports_title">Port Conflict Inspector</summary>
+          <div style="margin-top:10px;">
+            <div class="inline-row" style="margin-bottom:10px;">
+              <input type="number" id="custom-port-input" placeholder="Check custom port (e.g. 8080)..." />
+              <button id="btn-check-custom-port" class="btn btn-default btn-sm">Check Port</button>
+              <button id="btn-refresh-ports" class="btn btn-default btn-sm">Refresh</button>
+            </div>
+            <div id="ports-list" class="list-group"></div>
+          </div>
+        </details>
+
         <details id="support-panel" class="surface accordion" style="margin-top:10px;">
           <summary data-i18n="support_title">Support OpenGon &amp; Supporter Badge</summary>
           <div style="margin-top:12px;">
@@ -436,6 +462,18 @@
           </div>
           <div class="muted" style="margin:12px 0 0;">
             CLI diagnostics: <code>opengon-cli doctor</code> &middot; <code>opengon-cli status</code> &middot; <code>opengon-cli sites</code>
+          </div>
+        </div>
+
+        <div class="surface card" style="margin-top:12px;">
+          <div class="row-actions" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div class="fw-600" data-i18n="about_credits_title">Created by Bismar (bsmrlab)</div>
+              <div class="muted" style="margin:2px 0 0;" data-i18n="about_credits_desc">Built with Go + Wails for the open-source developer community. Free &amp; MIT licensed forever.</div>
+            </div>
+            <div class="row-actions">
+              <button id="btn-about-author" class="btn btn-default btn-sm">@bsmr71 on GitHub ↗</button>
+            </div>
           </div>
         </div>
       </section>

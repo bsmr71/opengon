@@ -620,7 +620,7 @@ $extCount = count(get_loaded_extensions());
   </main>
 
   <footer class="footer">
-    <span>OpenGon v1.0 &middot; MIT License</span>
+    <span>OpenGon v1.0 &middot; MIT License &middot; by <a href="https://github.com/bsmr71" target="_blank" rel="noopener" style="text-decoration:underline;">Bismar (bsmrlab)</a></span>
     <span>/ filter &middot; Enter open first &middot; Esc clear</span>
   </footer>
 

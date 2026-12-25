@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenGon — Free &amp; Open-Source Universal Local Dev Environment</title>
+  <meta name="description" content="100% free & open-source (MIT) universal local development environment for Windows & Linux. Built with Go + Wails by Bismar (bsmrlab)." />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem('opengon-site-theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --bg-subtle: #fafafa;
+      --row-hover: #f6f8fa;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --text-faint: #9ca3af;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --btn-bg: #111827;
+      --btn-fg: #ffffff;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0d0f;
+      --bg-subtle: #111317;
+      --row-hover: #14171c;
+      --border: #20232a;
+      --border-strong: #2e333d;
+      --text: #f3f4f6;
+      --text-secondary: #b4bcc8;
+      --text-muted: #8b949e;
+      --text-faint: #636c76;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --btn-bg: #f3f4f6;
+      --btn-fg: #0c0d0f;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .nav a {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+    .nav a:hover { color: var(--text); }
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      font-weight: 700;
+      max-width: 740px;
+    }
+    .hero p {
+      margin: 0 0 28px;
+      font-size: 16px;
+      color: var(--text-secondary);
+      max-width: 640px;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      transition: opacity 0.12s ease, border-color 0.12s ease;
+    }
+    .btn-primary {
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      border-color: var(--btn-bg);
+    }
+    .btn-primary:hover { opacity: 0.88; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+    }
+    .btn-secondary:hover { border-color: var(--text); }
+
+    /* Sections */
+    section.block {
+      padding: 56px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-faint);
+      margin-bottom: 8px;
+    }
+    .section-title {
+      margin: 0 0 28px;
+      font-size: 22px;
+      letter-spacing: -0.025em;
+      font-weight: 600;
+    }
+
+    /* Hairline Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+    }
+    .feature-cell {
+      padding: 22px 24px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .feature-cell h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .feature-cell p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Install Table */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-faint);
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 13px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: var(--row-hover); }
+    .mono { font-family: var(--font-mono); font-size: 12.5px; }
+    .dl-link {
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .dl-link:hover { text-decoration: underline; }
+
+    /* Code Block */
+    .code-box {
+      position: relative;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px 18px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.7;
+      overflow-x: auto;
+      color: var(--text);
+    }
+    .copy-mini {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .copy-mini:hover { border-color: var(--border-strong); color: var(--text); }
+
+    /* Tiers */
+    .tiers {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .tier {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px 20px;
+      background: var(--bg-subtle);
+    }
+    .tier-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .tier-price {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 4px 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .tier p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Footer */
+    footer {
+      padding: 32px 0 48px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer a { text-decoration: underline; }
+
+    @media (max-width: 760px) {
+      .nav a.hide-sm { display: none; }
+      .features-grid, .tiers { grid-template-columns: 1fr; }
+      .hero { padding: 48px 0 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#">
+        <img src="icon.png" alt="OpenGon" />
+        <span>OpenGon</span>
+      </a>
+      <nav class="nav">
+        <a class="hide-sm" href="#features" data-i18n="nav_features">Features</a>
+        <a class="hide-sm" href="#download" data-i18n="nav_download">Download</a>
+        <a class="hide-sm" href="#cli">CLI</a>
+        <a class="hide-sm" href="#support" data-i18n="nav_support">Support</a>
+        <a href="https://github.com/bsmr71/opengon" target="_blank" rel="noopener">GitHub ↗</a>
+        <div class="nav-controls">
+          <button type="button" class="ctrl-btn" id="langBtn">ID</button>
+          <button type="button" class="ctrl-btn" id="themeBtn">Dark</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">
+          <span id="releaseBadge">v1.0.0-beta.4</span>
+          <span>&middot;</span>
+          <span>MIT Open Source</span>
+          <span>&middot;</span>
+          <span>Windows &amp; Linux</span>
+        </div>
+        <h1 data-i18n="hero_title">Universal local development, free &amp; open-source forever.</h1>
+        <p data-i18n="hero_desc">
+          A fast, lightweight, portable dev environment built with Go + Wails. Run Nginx, Apache, Multi-PHP, MySQL/PostgreSQL Studio, Auto *.test VirtualHosts, Pure-Go SSL, and any language via reverse proxy—with zero paywalls.
+        </p>
+        <div class="hero-actions">
+          <a id="primaryDownload" class="btn btn-primary" href="#download" data-i18n="btn_download">Download OpenGon</a>
+          <a class="btn btn-secondary" href="https://github.com/bsmr71/opengon" target="_blank" rel="noopener">GitHub Repository ↗</a>
+          <a class="btn btn-secondary" href="https://github.com/sponsors/bsmr71" target="_blank" rel="noopener" data-i18n="btn_sponsor">Sponsor ♥</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="kicker_features">Capabilities</div>
+        <h2 class="section-title" data-i18n="title_features">Everything you need for local development</h2>
+        <div class="features-grid">
+          <div class="feature-cell">
+            <h3 data-i18n="f1_t">Service Orchestrator</h3>
+            <p data-i18n="f1_d">Manage Nginx (4-worker PHP-CGI pool), Apache (.htaccess), PHP Router, MySQL/MariaDB, PostgreSQL, MongoDB, Redis, Memcached, and Mailpit.</p>
+          </div>
+          <div class="feature-cell">
+            <h3 data-i18n="f2_t">Universal Multi-Language Proxy</h3>
+            <p data-i18n="f2_d">Auto-detects Laravel, WordPress, Next.js, Vite, Node.js, Python, Django, Go, Rust, Ruby, and Java. Route any port to *.test with WebSocket support.</p>
+          </div>
+          <div class="feature-cell">
+            <h3 data-i18n="f3_t">Built-in Database Studio</h3>
+            <p data-i18n="f3_d">Native HeidiSQL-style manager for MySQL/MariaDB and PostgreSQL with saved sessions, data browser, schema inspector, SQL editor, and safe SQL export/import.</p>
+          </div>
+          <div class="feature-cell">
+            <h3 data-i18n="f4_t">Per-Project PHP &amp; Quick-Add</h3>
+            <p data-i18n="f4_d">Run multiple PHP versions simultaneously across sites, toggle php.ini extensions visually, and install or uninstall portable runtimes in 1 click.</p>
+          </div>
+          <div class="feature-cell">
+            <h3 data-i18n="f5_t">Auto *.test &amp; Pure-Go SSL</h3>
+            <p data-i18n="f5_d">Zero-config *.test VirtualHosts on port 80 plus 1-click local HTTPS powered by a pure-Go Root CA and SAN certificate generator.</p>
+          </div>
+          <div class="feature-cell">
+            <h3 data-i18n="f6_t">Port Conflict Inspector &amp; Cross-OS Updater</h3>
+            <p data-i18n="f6_d">Detect and kill processes blocking ports 80/3306 in 1 click, live system tray on Windows &amp; Linux, single-instance lock, and in-app updates.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="kicker_download">Installation</div>
+        <h2 class="section-title" data-i18n="title_download">Download for Windows &amp; Linux</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Platform / Distro</th>
+                <th>Package</th>
+                <th>Install</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Windows (x64)</strong></td>
+                <td><a id="dl-win-setup" class="dl-link" href="https://github.com/bsmr71/opengon/releases">opengon-amd64-installer.exe</a></td>
+                <td class="mono">Standard NSIS Setup (default C:\opengon)</td>
+              </tr>
+              <tr>
+                <td><strong>Windows Portable</strong></td>
+                <td><a id="dl-win-port" class="dl-link" href="https://github.com/bsmr71/opengon/releases">opengon.exe</a></td>
+                <td class="mono">No installation required</td>
+              </tr>
+              <tr>
+                <td><strong>Debian / Ubuntu / Mint</strong></td>
+                <td><a id="dl-deb" class="dl-link" href="https://github.com/bsmr71/opengon/releases">opengon-linux-amd64.deb</a></td>
+                <td class="mono">sudo apt install ./opengon-linux-amd64.deb</td>
+              </tr>
+              <tr>
+                <td><strong>Fedora / RHEL / openSUSE</strong></td>
+                <td><a id="dl-rpm" class="dl-link" href="https://github.com/bsmr71/opengon/releases">opengon-linux-amd64.rpm</a></td>
+                <td class="mono">sudo dnf install ./opengon-linux-amd64.rpm</td>
+              </tr>
+              <tr>
+                <td><strong>Arch / Manjaro / CachyOS</strong></td>
+                <td><a id="dl-arch" class="dl-link" href="https://github.com/bsmr71/opengon/releases">opengon-linux-amd64.pkg.tar.zst</a></td>
+                <td class="mono">sudo pacman -U ./opengon-linux-amd64.pkg.tar.zst</td>
+              </tr>
+              <tr>
+                <td><strong>Universal Linux</strong></td>
+                <td><a id="dl-tar" class="dl-link" href="https://github.com/bsmr71/opengon/releases">opengon-linux-amd64.tar.gz</a></td>
+                <td class="mono">curl -fsSL https://raw.githubusercontent.com/bsmr71/opengon/master/packaging/install.sh | sh</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="cli" class="block">
+      <div class="container">
+        <div class="section-kicker">Command Line</div>
+        <h2 class="section-title">opengon-cli</h2>
+        <div class="code-box">
+          <button type="button" class="copy-mini" id="copyCliBtn">Copy</button>
+<pre style="margin:0;">opengon-cli status                  # Check running services
+opengon-cli sites                   # List detected local *.test sites
+opengon-cli create my-app laravel   # Scaffold Laravel, PHP, Python, Go, or HTML
+opengon-cli php-ext enable intl     # Toggle php.ini extensions
+opengon-cli ssl                     # Generate local Root CA &amp; SAN SSL certs
+opengon-cli doctor                  # Run environment diagnostics</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="support" class="block">
+      <div class="container">
+        <div class="section-kicker" data-i18n="kicker_support">Community</div>
+        <h2 class="section-title" data-i18n="title_support">Support OpenGon Development</h2>
+        <div class="tiers">
+          <div class="tier">
+            <div class="tier-name">Supporter</div>
+            <div class="tier-price">$5 <span style="font-size:12px;font-weight:400;color:var(--text-muted);">one-time</span></div>
+            <p data-i18n="t1_d">Official Supporter badge activated offline inside the OpenGon desktop app.</p>
+          </div>
+          <div class="tier">
+            <div class="tier-name">Sponsor</div>
+            <div class="tier-price">$5 <span style="font-size:12px;font-weight:400;color:var(--text-muted);">/ month</span></div>
+            <p data-i18n="t2_d">Official Sponsor badge plus priority issue triage on GitHub.</p>
+          </div>
+          <div class="tier">
+            <div class="tier-name">Backer</div>
+            <div class="tier-price">$25 <span style="font-size:12px;font-weight:400;color:var(--text-muted);">/ month</span></div>
+            <p data-i18n="t3_d">Official Backer badge plus company logo &amp; link in README and release notes.</p>
+          </div>
+        </div>
+        <a class="btn btn-primary" href="https://github.com/sponsors/bsmr71" target="_blank" rel="noopener">Sponsor via GitHub Sponsors ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>OpenGon &middot; MIT License &middot; Created by <a href="https://github.com/bsmr71" target="_blank" rel="noopener">Bismar (@bsmr71 / bsmrlab)</a></span>
+      <span><a href="https://github.com/bsmr71/opengon/releases" target="_blank" rel="noopener">Releases</a> &middot; <a href="https://github.com/bsmr71/opengon/issues" target="_blank" rel="noopener">Issues</a></span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var dict = {
+        en: {
+          nav_features: 'Features',
+          nav_download: 'Download',
+          nav_support: 'Support',
+          hero_title: 'Universal local development, free & open-source forever.',
+          hero_desc: 'A fast, lightweight, portable dev environment built with Go + Wails. Run Nginx, Apache, Multi-PHP, MySQL/PostgreSQL Studio, Auto *.test VirtualHosts, Pure-Go SSL, and any language via reverse proxy—with zero paywalls.',
+          btn_download: 'Download OpenGon',
+          btn_sponsor: 'Sponsor ♥',
+          kicker_features: 'Capabilities',
+          title_features: 'Everything you need for local development',
+          f1_t: 'Service Orchestrator',
+          f1_d: 'Manage Nginx (4-worker PHP-CGI pool), Apache (.htaccess), PHP Router, MySQL/MariaDB, PostgreSQL, MongoDB, Redis, Memcached, and Mailpit.',
+          f2_t: 'Universal Multi-Language Proxy',
+          f2_d: 'Auto-detects Laravel, WordPress, Next.js, Vite, Node.js, Python, Django, Go, Rust, Ruby, and Java. Route any port to *.test with WebSocket support.',
+          f3_t: 'Built-in Database Studio',
+          f3_d: 'Native HeidiSQL-style manager for MySQL/MariaDB and PostgreSQL with saved sessions, data browser, schema inspector, SQL editor, and safe SQL export/import.',
+          f4_t: 'Per-Project PHP & Quick-Add',
+          f4_d: 'Run multiple PHP versions simultaneously across sites, toggle php.ini extensions visually, and install or uninstall portable runtimes in 1 click.',
+          f5_t: 'Auto *.test & Pure-Go SSL',
+          f5_d: 'Zero-config *.test VirtualHosts on port 80 plus 1-click local HTTPS powered by a pure-Go Root CA and SAN certificate generator.',
+          f6_t: 'Port Conflict Inspector & Cross-OS Updater',
+          f6_d: 'Detect and kill processes blocking ports 80/3306 in 1 click, live system tray on Windows & Linux, single-instance lock, and in-app updates.',
+          kicker_download: 'Installation',
+          title_download: 'Download for Windows & Linux',
+          kicker_support: 'Community',
+          title_support: 'Support OpenGon Development',
+          t1_d: 'Official Supporter badge activated offline inside the OpenGon desktop app.',
+          t2_d: 'Official Sponsor badge plus priority issue triage on GitHub.',
+          t3_d: 'Official Backer badge plus company logo & link in README and release notes.'
+        },
+        id: {
+          nav_features: 'Fitur',
+          nav_download: 'Unduh',
+          nav_support: 'Dukung',
+          hero_title: 'Local development universal, gratis & open-source selamanya.',
+          hero_desc: 'Lingkungan pengembangan lokal ringan & portabel berbasis Go + Wails. Jalankan Nginx, Apache, Multi-PHP, Database Studio MySQL/PostgreSQL, Auto *.test, SSL Pure-Go, dan semua bahasa pemrograman lewat reverse proxy—tanpa paywall.',
+          btn_download: 'Unduh OpenGon',
+          btn_sponsor: 'Sponsor ♥',
+          kicker_features: 'Kemampuan',
+          title_features: 'Semua yang kamu butuhkan untuk development lokal',
+          f1_t: 'Service Orchestrator',
+          f1_d: 'Kelola Nginx (pool 4 worker PHP-CGI), Apache (.htaccess), PHP Router, MySQL/MariaDB, PostgreSQL, MongoDB, Redis, Memcached, dan Mailpit.',
+          f2_t: 'Reverse Proxy Multi-Bahasa',
+          f2_d: 'Otomatis mendeteksi Laravel, WordPress, Next.js, Vite, Node.js, Python, Django, Go, Rust, Ruby, dan Java. Hubungkan port apa pun ke *.test + WebSocket.',
+          f3_t: 'Database Studio Bawaan',
+          f3_d: 'Manajer ala HeidiSQL untuk MySQL/MariaDB dan PostgreSQL lengkap dengan sesi tersimpan, penjelajah data, struktur tabel, editor SQL, dan ekspor/impor SQL.',
+          f4_t: 'PHP Per Proyek & Quick-Add',
+          f4_d: 'Jalankan beberapa versi PHP sekaligus di tiap proyek, toggle ekstensi php.ini secara visual, dan instal atau uninstall runtime dalam 1 klik.',
+          f5_t: 'Auto *.test & SSL Pure-Go',
+          f5_d: 'VirtualHost *.test otomatis di port 80 ditambah HTTPS lokal 1-klik dengan generator Root CA & sertifikat SAN murni Go.',
+          f6_t: 'Pemeriksa Konflik Port & Auto-Updater',
+          f6_d: 'Deteksi dan hentikan proses yang mengunci port 80/3306 dalam 1 klik, system tray Windows & Linux, anti-double instance, dan update dari dalam aplikasi.',
+          kicker_download: 'Instalasi',
+          title_download: 'Unduh untuk Windows & Linux',
+          kicker_support: 'Komunitas',
+          title_support: 'Dukung Pengembangan OpenGon',
+          t1_d: 'Badge Supporter resmi yang aktif secara offline di dalam aplikasi desktop OpenGon.',
+          t2_d: 'Badge Sponsor resmi ditambah prioritas penanganan issue di GitHub.',
+          t3_d: 'Badge Backer resmi ditambah logo & tautan perusahaan di README dan catatan rilis.'
+        }
+      };
+
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('themeBtn');
+      function syncTheme() {
+        themeBtn.textContent = root.getAttribute('data-theme') === 'dark' ? 'Light' : 'Dark';
+      }
+      syncTheme();
+      themeBtn.addEventListener('click', function () {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('opengon-site-theme', next);
+        syncTheme();
+      });
+
+      var langBtn = document.getElementById('langBtn');
+      var curLang = localStorage.getItem('opengon-site-lang') || 'en';
+      function applyLang(l) {
+        curLang = l;
+        localStorage.setItem('opengon-site-lang', l);
+        langBtn.textContent = l === 'en' ? 'ID' : 'EN';
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var k = el.getAttribute('data-i18n');
+          if (dict[l] && dict[l][k]) el.textContent = dict[l][k];
+        });
+      }
+      applyLang(curLang);
+      langBtn.addEventListener('click', function () {
+        applyLang(curLang === 'en' ? 'id' : 'en');
+      });
+
+      document.getElementById('copyCliBtn').addEventListener('click', function () {
+        var txt = 'opengon-cli status\nopengon-cli sites\nopengon-cli create my-app laravel\nopengon-cli doctor';
+        if (navigator.clipboard) navigator.clipboard.writeText(txt);
+        this.textContent = 'Copied';
+        var b = this;
+        setTimeout(function () { b.textContent = 'Copy'; }, 1200);
+      });
+
+      // Live GitHub Releases API binding
+      fetch('https://api.github.com/repos/bsmr71/opengon/releases?per_page=3')
+        .then(function (r) { return r.json(); })
+        .then(function (list) {
+          if (!Array.isArray(list) || list.length === 0) return;
+          var rel = list[0];
+          if (rel.tag_name) document.getElementById('releaseBadge').textContent = rel.tag_name;
+          var map = {};
+          (rel.assets || []).forEach(function (a) { map[a.name] = a.browser_download_url; });
+          var pairs = [
+            ['dl-win-setup', 'opengon-amd64-installer.exe'],
+            ['dl-win-port', 'opengon.exe'],
+            ['dl-deb', 'opengon-linux-amd64.deb'],
+            ['dl-rpm', 'opengon-linux-amd64.rpm'],
+            ['dl-arch', 'opengon-linux-amd64.pkg.tar.zst'],
+            ['dl-tar', 'opengon-linux-amd64.tar.gz']
+          ];
+          pairs.forEach(function (p) {
+            var el = document.getElementById(p[0]);
+            if (el && map[p[1]]) el.href = map[p[1]];
+          });
+          var primary = document.getElementById('primaryDownload');
+          var ua = navigator.userAgent || '';
+          if (ua.indexOf('Windows') !== -1 && map['opengon-amd64-installer.exe']) {
+            primary.href = map['opengon-amd64-installer.exe'];
+            primary.textContent = (curLang === 'id' ? 'Unduh untuk Windows (' : 'Download for Windows (') + rel.tag_name + ')';
+          } else if (ua.indexOf('Linux') !== -1) {
+            primary.href = '#download';
+            primary.textContent = (curLang === 'id' ? 'Unduh untuk Linux (' : 'Download for Linux (') + rel.tag_name + ')';
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

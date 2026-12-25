@@ -1,0 +1,15 @@
+pkgbase = opengon-bin
+	pkgdesc = Free & Open-Source Universal Local Development Environment (Windows & Linux)
+	pkgver = 1.0.0beta.4
+	pkgrel = 1
+	url = https://github.com/bsmr71/opengon
+	arch = x86_64
+	license = MIT
+	depends = gtk3
+	depends = webkit2gtk-4.1
+	provides = opengon
+	conflicts = opengon
+	source = https://github.com/bsmr71/opengon/releases/download/v1.0.0-beta.4/opengon-linux-amd64.tar.gz
+	sha256sums = SKIP
+
+pkgname = opengon-bin

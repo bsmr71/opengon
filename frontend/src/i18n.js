@@ -91,6 +91,9 @@ export const dict = {
     install_app_update: 'Download & Install Update',
     about_resources: 'Resources & Help',
     report_bug: 'Report a Bug ↗',
+    ports_title: 'Port Conflict Inspector',
+    about_credits_title: 'Created by Bismar (bsmrlab)',
+    about_credits_desc: 'Built with Go + Wails for the open-source developer community. Free & MIT licensed forever.',
   },
   id: {
     tab_home: 'Beranda',
@@ -184,6 +187,9 @@ export const dict = {
     install_app_update: 'Unduh & Pasang Update',
     about_resources: 'Bantuan & Tautan',
     report_bug: 'Laporkan Bug ↗',
+    ports_title: 'Pemeriksa Konflik Port',
+    about_credits_title: 'Dibuat oleh Bismar (bsmrlab)',
+    about_credits_desc: 'Dibangun dengan Go + Wails untuk komunitas developer open-source. Gratis & berlisensi MIT selamanya.',
   },
 };
 
