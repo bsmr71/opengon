@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -726,6 +727,17 @@ func (a *App) InstallAppUpdate(assetURL, assetName string) (string, error) {
 		return msg, err
 	}
 	a.svcMgr.AppendLog("updater", "info", msg)
+	// On Windows, close the running instance so the NSIS installer can cleanly overwrite OpenGon.exe
+	if runtime.GOOS == "windows" && strings.HasSuffix(strings.ToLower(assetName), ".exe") {
+		go func() {
+			time.Sleep(700 * time.Millisecond)
+			a.svcMgr.StopAll()
+			tray.Stop()
+			if a.ctx != nil {
+				wailsRuntime.Quit(a.ctx)
+			}
+		}()
+	}
 	return msg, nil
 }
 

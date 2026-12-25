@@ -560,6 +560,7 @@ code { background: var(--hover); padding: 1px 4px; border-radius: 4px; font-fami
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
 
 /* Supporter Badge (understated native desktop style) */
+#btn-update-badge { white-space: nowrap; }
 .supporter-badge {
   display: inline-flex;
   align-items: center;
