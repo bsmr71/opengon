@@ -387,6 +387,20 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
   user-select: none;
 }
+.db-tree-children {
+  margin: 2px 0 6px 14px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.db-tree-caret {
+  display: inline-block;
+  width: 12px;
+  font-size: 10px;
+  opacity: 0.7;
+}
 .db-sidebar {
   display: flex;
   flex-direction: column;

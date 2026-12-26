@@ -217,19 +217,11 @@
           <div class="db-studio-layout">
             <div class="surface db-sidebar">
               <div class="db-pane-title" style="display:flex;justify-content:space-between;align-items:center;">
-                <span>Database</span>
-                <button id="btn-dbs-drop-active" class="link-btn" style="font-size:11px;color:var(--red);" title="Drop selected database">Drop</button>
+                <span>Databases <span id="dbs-count" style="font-weight:400;"></span></span>
+                <button id="btn-dbs-new-table" class="link-btn" style="font-size:11px;" title="Create new table in SQL">+ Table</button>
               </div>
-              <select id="dbs-db-select" class="compact-select" style="width:100%;margin-bottom:10px;font-weight:500;">
-                <option value="">Select database...</option>
-              </select>
-
-              <div class="db-pane-title" style="display:flex;justify-content:space-between;align-items:center;">
-                <span>Tables <span id="dbs-tables-count" style="font-weight:400;"></span></span>
-                <button id="btn-dbs-new-table" class="link-btn" style="font-size:11px;" title="Create new table in SQL Query">+ Table</button>
-              </div>
-              <input type="text" id="dbs-table-filter" placeholder="Filter tables..." style="margin:2px 0 8px;" />
-              <div id="dbs-tables" class="db-items"><div class="muted" style="padding:6px;">Select a database above</div></div>
+              <input type="text" id="dbs-filter" placeholder="Filter databases / tables..." style="margin:2px 0 8px;" />
+              <div id="dbs-tree" class="db-items"><div class="muted" style="padding:6px;">Loading...</div></div>
             </div>
 
             <div class="db-workspace">
@@ -237,15 +229,14 @@
                 <div class="row-actions" style="gap:8px;flex-wrap:wrap;">
                   <div class="subtabs">
                     <button class="subtab-btn db-subtab active" data-dbtab="overview">Databases</button>
-                    <button class="subtab-btn db-subtab" data-dbtab="tables">Tables</button>
                     <button class="subtab-btn db-subtab" data-dbtab="structure">Structure</button>
-                    <button class="subtab-btn db-subtab" data-dbtab="data">Data</button>
-                    <button class="subtab-btn db-subtab" data-dbtab="query">Query</button>
+                    <button class="subtab-btn db-subtab" data-dbtab="data">Browse</button>
+                    <button class="subtab-btn db-subtab" data-dbtab="query">SQL</button>
                   </div>
-                  <span id="dbs-breadcrumb" class="db-breadcrumb">All Databases</span>
+                  <span id="dbs-breadcrumb" class="db-breadcrumb">Server</span>
                 </div>
                 <div class="row-actions">
-                  <button id="btn-dbs-reload-view" class="btn btn-default btn-sm hidden" title="Reload active table">Reload</button>
+                  <button id="btn-dbs-reload-view" class="btn btn-default btn-sm hidden" title="Reload active view">Reload</button>
                   <button id="btn-dbs-csv" class="btn btn-default btn-sm hidden" title="Export visible result as CSV">CSV</button>
                   <button id="btn-dbs-json" class="btn btn-default btn-sm hidden" title="Export visible result as JSON">JSON</button>
                   <button id="btn-dbs-run" class="btn btn-primary btn-sm hidden">Run SQL (Ctrl+Enter)</button>

@@ -1227,9 +1227,9 @@ function updateDBBreadcrumb() {
   const el = $('#dbs-breadcrumb');
   if (!el) return;
   if (!activeDB) {
-    el.textContent = `All Databases (${allDatabases.length})`;
-  } else if (activeTable && (activeDBTab === 'structure' || activeDBTab === 'data')) {
-    el.textContent = `${activeDB} / ${activeTable}`;
+    el.textContent = `Databases (${allDatabases.length})`;
+  } else if (activeTable) {
+    el.textContent = `${activeDB} » ${activeTable}`;
   } else {
     el.textContent = `${activeDB} (${allTables.length} tables)`;
   }
@@ -1248,7 +1248,7 @@ function switchDBSubTab(tab) {
   const isTableView = tab === 'structure' || tab === 'data';
   $('#dbs-query-wrap').classList.toggle('hidden', !isQuery);
   $('#btn-dbs-run').classList.toggle('hidden', !isQuery);
-  $('#btn-dbs-reload-view')?.classList.toggle('hidden', !isTableView || !activeTable);
+  $('#btn-dbs-reload-view')?.classList.toggle('hidden', !isTableView || !activeDB);
 
   if (tab === 'overview') {
     $('#btn-dbs-csv')?.classList.add('hidden');
@@ -1258,25 +1258,32 @@ function switchDBSubTab(tab) {
     return;
   }
 
-  if (tab === 'tables') {
+  if (tab === 'structure') {
     $('#btn-dbs-csv')?.classList.add('hidden');
     $('#btn-dbs-json')?.classList.add('hidden');
-    renderTablesOverview();
+    if (!activeDB) {
+      $('#dbs-result').innerHTML = `<div class="db-result-empty">Select a database from the left tree first.</div>`;
+    } else if (!activeTable) {
+      // phpMyAdmin behavior: Database-level Structure shows all tables in the selected database
+      renderTablesOverview();
+    } else {
+      dbDescribeActiveTable();
+    }
     updateDBBreadcrumb();
     return;
   }
 
-  if (isTableView) {
+  if (tab === 'data') {
     if (!activeDB) {
       $('#btn-dbs-csv')?.classList.add('hidden');
       $('#btn-dbs-json')?.classList.add('hidden');
-      $('#dbs-result').innerHTML = `<div class="db-result-empty">Select a database from the dropdown on the left first.</div>`;
+      $('#dbs-result').innerHTML = `<div class="db-result-empty">Select a database and table from the left tree first.</div>`;
       updateDBBreadcrumb();
       return;
     }
     if (!activeTable && allTables.length > 0) {
       activeTable = allTables[0].name;
-      renderDBTablesList($('#dbs-table-filter')?.value || '');
+      renderDBTree($('#dbs-filter')?.value || '');
     }
     if (!activeTable) {
       $('#btn-dbs-csv')?.classList.add('hidden');
@@ -1285,10 +1292,8 @@ function switchDBSubTab(tab) {
       updateDBBreadcrumb();
       return;
     }
-    $('#btn-dbs-reload-view')?.classList.remove('hidden');
     updateDBBreadcrumb();
-    if (tab === 'data') dbBrowseActiveTable();
-    else dbDescribeActiveTable();
+    dbBrowseActiveTable();
     return;
   }
 
@@ -1299,22 +1304,29 @@ document.querySelectorAll('.db-subtab').forEach((b) => {
   b.addEventListener('click', () => switchDBSubTab(b.dataset.dbtab));
 });
 
-async function selectActiveDatabase(dbName, openTablesTab = true) {
+let allTables = [];
+let lastDBResult = null;
+let expandedDB = '';
+
+async function selectActiveDatabase(dbName) {
+  if (expandedDB === dbName && activeDB === dbName && !activeTable) {
+    // Clicking the already-expanded DB header collapses its tree
+    expandedDB = '';
+    renderDBTree($('#dbs-filter')?.value || '');
+    return;
+  }
   activeDB = dbName || '';
+  expandedDB = activeDB;
   activeTable = '';
-  renderDBSelectDropdown();
   if (!activeDB) {
     allTables = [];
-    renderDBTablesList('');
+    renderDBTree($('#dbs-filter')?.value || '');
     switchDBSubTab('overview');
     return;
   }
   await dbLoadTables();
-  if (openTablesTab && activeDBTab === 'overview') {
-    switchDBSubTab('tables');
-  } else {
-    switchDBSubTab(activeDBTab);
-  }
+  // phpMyAdmin behavior: clicking a database opens its Tables list under "Structure"
+  switchDBSubTab('structure');
 }
 
 async function dbRefreshDatabases() {
@@ -1322,7 +1334,9 @@ async function dbRefreshDatabases() {
     allDatabases = (await DBListDatabases(getActiveConn())) || [];
     appendSQLLog(activeSession.driver === 'postgres' ? 'SELECT datname FROM pg_database;' : 'SHOW DATABASES;');
     syncSQLLogCount();
-    renderDBSelectDropdown();
+    const cnt = $('#dbs-count');
+    if (cnt) cnt.textContent = `(${allDatabases.length})`;
+    renderDBTree($('#dbs-filter')?.value || '');
     if (activeDBTab === 'overview') renderDatabasesOverview();
     else if (activeDB) await dbLoadTables();
     updateDBBreadcrumb();
@@ -1331,40 +1345,99 @@ async function dbRefreshDatabases() {
   }
 }
 
-function renderDBSelectDropdown() {
-  const sel = $('#dbs-db-select');
-  if (!sel) return;
-  sel.innerHTML =
-    `<option value="">Select database (${allDatabases.length})...</option>` +
-    allDatabases
-      .map(
-        (d) =>
-          `<option value="${escapeHTML(d.name)}" ${d.name === activeDB ? 'selected' : ''}>${escapeHTML(d.name)} (${d.tables})</option>`
-      )
-      .join('');
+function renderDBTree(filter = '') {
+  const el = $('#dbs-tree');
+  if (!el) return;
+  const q = filter.trim().toLowerCase();
+
+  const html = allDatabases
+    .map((d) => {
+      const isExpanded = d.name === expandedDB;
+      const isActiveDB = d.name === activeDB && !activeTable;
+      const matchingTables = isExpanded
+        ? allTables.filter((t) => !q || t.name.toLowerCase().includes(q) || d.name.toLowerCase().includes(q))
+        : [];
+
+      if (q && !d.name.toLowerCase().includes(q) && matchingTables.length === 0) {
+        return '';
+      }
+
+      const tablesHTML = isExpanded
+        ? `<div class="db-tree-children">${
+            matchingTables.length === 0
+              ? `<div class="muted" style="padding:3px 6px;font-size:11.5px;">No tables</div>`
+              : matchingTables
+                  .map(
+                    (t) => `
+                    <div class="db-item ${t.name === activeTable ? 'active' : ''}" data-tree-tbl="${escapeHTML(t.name)}">
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHTML(t.name)}</span>
+                      <span class="muted" style="margin:0;font-size:10.5px;">${t.rows}</span>
+                    </div>
+                  `
+                  )
+                  .join('')
+          }</div>`
+        : '';
+
+      return `
+        <div class="db-item ${isActiveDB ? 'active' : ''}" data-tree-db="${escapeHTML(d.name)}">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span class="db-tree-caret">${isExpanded ? '▾' : '▸'}</span>${escapeHTML(d.name)}
+          </span>
+          <span class="row-actions" style="gap:4px;">
+            <span class="muted" style="margin:0;font-size:10.5px;">${d.tables}</span>
+            <button class="db-drop" data-drop-db="${escapeHTML(d.name)}" title="Drop database">×</button>
+          </span>
+        </div>
+        ${tablesHTML}
+      `;
+    })
+    .join('');
+
+  el.innerHTML = html || `<div class="muted" style="padding:6px;">No matching databases</div>`;
+
+  el.querySelectorAll('[data-tree-db]').forEach((item) => {
+    item.addEventListener('click', (e) => {
+      if (e.target.dataset.dropDb) return;
+      selectActiveDatabase(item.dataset.treeDb);
+    });
+  });
+
+  el.querySelectorAll('[data-tree-tbl]').forEach((item) => {
+    item.addEventListener('click', () => {
+      activeTable = item.dataset.treeTbl;
+      renderDBTree($('#dbs-filter')?.value || '');
+      // phpMyAdmin behavior: clicking a table in the left tree opens Browse (Data)
+      switchDBSubTab('data');
+    });
+  });
+
+  el.querySelectorAll('[data-drop-db]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const target = btn.dataset.dropDb;
+      if (!confirm(`Drop database "${target}"? This action cannot be undone.`)) return;
+      try {
+        await DBDropDatabase(getActiveConn(), target);
+        appendSQLLog(`DROP DATABASE ${target};`);
+        syncSQLLogCount();
+        if (activeDB === target) {
+          activeDB = '';
+          expandedDB = '';
+          activeTable = '';
+          allTables = [];
+        }
+        showToast(`Dropped "${target}"`);
+        await dbRefreshDatabases();
+        if (!activeDB) switchDBSubTab('overview');
+      } catch (err) {
+        showToast(String(err), true);
+      }
+    });
+  });
 }
 
-$('#dbs-db-select')?.addEventListener('change', (e) => selectActiveDatabase(e.target.value, true));
-
-$('#btn-dbs-drop-active')?.addEventListener('click', async () => {
-  if (!activeDB) return showToast('Select a database first', true);
-  if (!confirm(`Drop database "${activeDB}"? This action cannot be undone.`)) return;
-  const target = activeDB;
-  try {
-    await DBDropDatabase(getActiveConn(), target);
-    appendSQLLog(`DROP DATABASE ${target};`);
-    syncSQLLogCount();
-    activeDB = '';
-    activeTable = '';
-    allTables = [];
-    renderDBTablesList('');
-    showToast(`Dropped "${target}"`);
-    await dbRefreshDatabases();
-    switchDBSubTab('overview');
-  } catch (err) {
-    showToast(String(err), true);
-  }
-});
+$('#dbs-filter')?.addEventListener('input', (e) => renderDBTree(e.target.value));
 
 $('#btn-dbs-new-table')?.addEventListener('click', () => {
   if (!activeDB) return showToast('Select a database first', true);
@@ -1375,7 +1448,10 @@ $('#btn-dbs-new-table')?.addEventListener('click', () => {
 
 $('#btn-dbs-reload-view')?.addEventListener('click', () => {
   if (activeDBTab === 'data' && activeTable) dbBrowseActiveTable();
-  if (activeDBTab === 'structure' && activeTable) dbDescribeActiveTable();
+  else if (activeDBTab === 'structure') {
+    if (activeTable) dbDescribeActiveTable();
+    else dbLoadTables().then(() => renderTablesOverview());
+  }
 });
 
 function renderDatabasesOverview() {
@@ -1398,13 +1474,13 @@ function renderDatabasesOverview() {
     </table>
   `;
   $('#dbs-result').querySelectorAll('[data-ov-db]').forEach((tr) => {
-    tr.addEventListener('click', () => selectActiveDatabase(tr.dataset.ovDb, true));
+    tr.addEventListener('click', () => selectActiveDatabase(tr.dataset.ovDb));
   });
 }
 
 function renderTablesOverview() {
   if (!activeDB) {
-    $('#dbs-result').innerHTML = `<div class="db-result-empty">Select a database from the dropdown on the left to view its tables.</div>`;
+    $('#dbs-result').innerHTML = `<div class="db-result-empty">Select a database from the left tree to view its tables.</div>`;
     return;
   }
   if (allTables.length === 0) {
@@ -1418,8 +1494,8 @@ function renderTablesOverview() {
         <td><b>${escapeHTML(t.name)}</b></td>
         <td>${t.rows}</td>
         <td style="text-align:right;">
+          <button class="btn btn-primary btn-sm" data-ov-tbl="${escapeHTML(t.name)}" data-ov-mode="data">Browse</button>
           <button class="btn btn-default btn-sm" data-ov-tbl="${escapeHTML(t.name)}" data-ov-mode="structure">Structure</button>
-          <button class="btn btn-primary btn-sm" data-ov-tbl="${escapeHTML(t.name)}" data-ov-mode="data">Data</button>
         </td>
       </tr>
     `
@@ -1427,64 +1503,25 @@ function renderTablesOverview() {
     .join('');
   $('#dbs-result').innerHTML = `
     <table class="db-table">
-      <thead><tr><th>Table in ${escapeHTML(activeDB)} (${allTables.length})</th><th>Rows</th><th style="text-align:right;">Open</th></tr></thead>
+      <thead><tr><th>Table in ${escapeHTML(activeDB)} (${allTables.length})</th><th>Rows</th><th style="text-align:right;">Action</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   `;
   $('#dbs-result').querySelectorAll('[data-ov-tbl]').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeTable = btn.dataset.ovTbl;
-      renderDBTablesList($('#dbs-table-filter')?.value || '');
+      renderDBTree($('#dbs-filter')?.value || '');
       switchDBSubTab(btn.dataset.ovMode);
     });
   });
 }
-
-let allTables = [];
-let lastDBResult = null;
-
-function renderDBTablesList(filter = '') {
-  const el = $('#dbs-tables');
-  const cnt = $('#dbs-tables-count');
-  if (cnt) cnt.textContent = activeDB ? `(${allTables.length})` : '';
-  const q = filter.trim().toLowerCase();
-  const filtered = allTables.filter((t) => !q || t.name.toLowerCase().includes(q));
-  if (!activeDB) {
-    el.innerHTML = `<div class="muted" style="padding:6px;">Select a database above</div>`;
-    return;
-  }
-  if (filtered.length === 0) {
-    el.innerHTML = `<div class="muted" style="padding:6px;">No tables</div>`;
-    return;
-  }
-  el.innerHTML = filtered
-    .map(
-      (t) => `
-      <div class="db-item ${t.name === activeTable ? 'active' : ''}" data-tbl="${escapeHTML(t.name)}">
-        <span>${escapeHTML(t.name)}</span>
-        <span class="muted" style="margin:0;font-size:10.5px;">${t.rows}</span>
-      </div>
-    `
-    )
-    .join('');
-
-  el.querySelectorAll('.db-item').forEach((item) => {
-    item.addEventListener('click', () => {
-      activeTable = item.dataset.tbl;
-      el.querySelectorAll('.db-item').forEach((x) => x.classList.toggle('active', x.dataset.tbl === activeTable));
-      switchDBSubTab(activeDBTab === 'structure' ? 'structure' : 'data');
-    });
-  });
-}
-
-$('#dbs-table-filter')?.addEventListener('input', (e) => renderDBTablesList(e.target.value));
 
 async function dbLoadTables() {
   try {
     allTables = (await DBListTables(getActiveConn())) || [];
     appendSQLLog(`SHOW TABLES FROM ${activeDB};`);
     syncSQLLogCount();
-    renderDBTablesList($('#dbs-table-filter')?.value || '');
+    renderDBTree($('#dbs-filter')?.value || '');
     updateDBBreadcrumb();
   } catch (err) {
     showToast(String(err), true);
