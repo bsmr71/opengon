@@ -679,6 +679,69 @@ code { background: var(--hover); padding: 1px 4px; border-radius: 4px; font-fami
   color: #ffffff;
   box-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.55);
 }
+
+/* Holographic Collectible Badge Card inside About OpenGon */
+.about-holo-card {
+  --holo-a: #10b981;
+  --holo-b: #059669;
+  --holo-c: #34d399;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background-image:
+    linear-gradient(var(--surface), var(--surface)),
+    linear-gradient(135deg, var(--holo-a), var(--holo-b), var(--holo-c), var(--holo-a));
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  background-size: 100% 100%, 240% 240%;
+  animation: about-holo-spin 6s ease infinite;
+  box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--holo-a) 55%, transparent);
+  overflow: hidden;
+}
+.about-holo-card::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.2) 48%, transparent 62%);
+  transform: translateX(-130%);
+  animation: sb-sheen 4.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes about-holo-spin {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.about-holo-card.tier-supporter { --holo-a: #10b981; --holo-b: #059669; --holo-c: #34d399; }
+.about-holo-card.tier-sponsor { --holo-a: #2563eb; --holo-b: #38bdf8; --holo-c: #60a5fa; }
+.about-holo-card.tier-backer { --holo-a: #d97706; --holo-b: #f59e0b; --holo-c: #fbbf24; }
+.about-holo-card.tier-creator { --holo-a: #a855f7; --holo-b: #3b82f6; --holo-c: #f59e0b; }
+.about-holo-card.tier-core { --holo-a: #2563eb; --holo-b: #0ea5e9; --holo-c: #818cf8; }
+.about-holo-card.tier-contributor { --holo-a: #06b6d4; --holo-b: #10b981; --holo-c: #3b82f6; }
+.about-holo-card.tier-vip { --holo-a: #f43f5e; --holo-b: #f59e0b; --holo-c: #ec4899; }
+.about-holo-card.tier-beta { --holo-a: #6366f1; --holo-b: #a855f7; --holo-c: #38bdf8; }
+.about-holo-crest {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--holo-a), var(--holo-b));
+  box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--holo-a) 75%, transparent), 0 1px 0 rgba(255, 255, 255, 0.35) inset;
+  position: relative;
+  z-index: 2;
+}
+.about-holo-crest svg {
+  width: 22px;
+  height: 22px;
+}
 .supporter-active-box {
   display: flex;
   align-items: center;

@@ -1713,13 +1713,15 @@ function supporterBadgeIcon(tier) {
 function renderSupporterStatus(st) {
   const headerBtn = $('#btn-support-badge');
   const activeBox = $('#supporter-active-box');
+  const aboutCard = $('#about-badge-card');
   if (!headerBtn) return;
 
   headerBtn.className = 'btn btn-subtle btn-sm';
   if (st && st.active) {
     const tier = st.tier || 'supporter';
     const label = st.tierLabel || 'Supporter';
-    const badgeHTML = `${supporterBadgeIcon(tier)}<span>${escapeHTML(label)}</span>`;
+    const iconSVG = supporterBadgeIcon(tier);
+    const badgeHTML = `${iconSVG}<span>${escapeHTML(label)}</span>`;
     headerBtn.className = `supporter-badge tier-${tier}`;
     headerBtn.innerHTML = badgeHTML;
     headerBtn.title = `${label} — ${st.name}`;
@@ -1731,10 +1733,33 @@ function renderSupporterStatus(st) {
       $('#supporter-donor-name').textContent = st.name || 'OpenGon Supporter';
       $('#supporter-meta').textContent = `Key ${st.keyMask || ''} • ${st.source || 'offline-key'}${st.issuedAt ? ' • ' + st.issuedAt : ''}`;
     }
+    if (aboutCard) {
+      aboutCard.className = `about-holo-card tier-${tier}`;
+      const crest = $('#about-badge-crest');
+      if (crest) crest.innerHTML = iconSVG;
+      const aboutPill = $('#about-badge-pill');
+      if (aboutPill) {
+        aboutPill.className = `supporter-badge tier-${tier}`;
+        aboutPill.innerHTML = badgeHTML;
+      }
+      const aboutName = $('#about-badge-name');
+      if (aboutName) aboutName.textContent = st.name || 'OpenGon Supporter';
+      const aboutMeta = $('#about-badge-meta');
+      if (aboutMeta) aboutMeta.textContent = `✓ ED25519 VERIFIED • Key ${st.keyMask || ''}${st.issuedAt ? ' • ' + st.issuedAt : ''}`;
+      const manageBtn = $('#btn-about-manage-badge');
+      if (manageBtn && !manageBtn.dataset.bound) {
+        manageBtn.dataset.bound = '1';
+        manageBtn.addEventListener('click', () => {
+          document.querySelector('[data-tab="tools"]')?.click();
+          setTimeout(() => $('#supporter-key-input')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+        });
+      }
+    }
   } else {
     headerBtn.textContent = t('support_btn');
     headerBtn.title = t('support_title');
     activeBox?.classList.add('hidden');
+    aboutCard?.classList.add('hidden');
   }
 }
 
