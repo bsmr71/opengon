@@ -20,10 +20,15 @@ import (
 type Tier string
 
 const (
-	TierNone      Tier = ""
-	TierSupporter Tier = "supporter"
-	TierSponsor   Tier = "sponsor"
-	TierBacker    Tier = "backer"
+	TierNone        Tier = ""
+	TierSupporter   Tier = "supporter"
+	TierSponsor     Tier = "sponsor"
+	TierBacker      Tier = "backer"
+	TierCreator     Tier = "creator"
+	TierCore        Tier = "core"
+	TierContributor Tier = "contributor"
+	TierVIP         Tier = "vip"
+	TierBeta        Tier = "beta"
 )
 
 // DefaultPublicKeyHex is the Ed25519 public key used to verify offline signed supporter keys.
@@ -51,11 +56,12 @@ func GetDonationLinks() DonationLinks {
 	}
 }
 
-// KeyPayload is the signed JSON payload inside an offline Ed25519 supporter key.
+// KeyPayload is the signed JSON payload inside an offline Ed25519 supporter/special badge key.
 type KeyPayload struct {
 	Name     string `json:"n"`
 	Tier     Tier   `json:"t"`
 	IssuedAt string `json:"i"`
+	Badge    string `json:"b,omitempty"`
 }
 
 // Status represents the active supporter state shown in the desktop UI.
@@ -142,7 +148,9 @@ func (m *Manager) Activate(rawKey string) (Status, error) {
 	}
 
 	st.Active = true
-	st.TierLabel = FormatTierLabel(st.Tier)
+	if strings.TrimSpace(st.TierLabel) == "" {
+		st.TierLabel = FormatTierLabel(st.Tier)
+	}
 	st.ActivatedAt = time.Now().Format("2006-01-02")
 	st.KeyMask = maskKey(key)
 
@@ -169,22 +177,32 @@ func (m *Manager) Deactivate() error {
 
 // SignKey generates an offline Ed25519 supporter key for the given name & tier.
 func SignKey(priv ed25519.PrivateKey, name string, tier Tier) (string, error) {
+	return SignKeyWithBadge(priv, name, tier, "")
+}
+
+// SignKeyWithBadge generates an offline Ed25519 key with an optional custom badge label.
+func SignKeyWithBadge(priv ed25519.PrivateKey, name string, tier Tier, customBadge string) (string, error) {
 	if len(priv) != ed25519.PrivateKeySize {
 		return "", errors.New("invalid Ed25519 private key size")
 	}
 	tier = NormalizeTier(string(tier))
 	if tier == TierNone {
-		return "", errors.New("tier must be supporter, sponsor, or backer")
+		return "", errors.New("invalid tier")
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
 		name = "OpenGon Supporter"
+	}
+	badge := strings.TrimSpace(customBadge)
+	if len(badge) > 48 {
+		badge = badge[:48]
 	}
 
 	payload := KeyPayload{
 		Name:     name,
 		Tier:     tier,
 		IssuedAt: time.Now().UTC().Format("2006-01-02"),
+		Badge:    badge,
 	}
 	rawJSON, err := json.Marshal(payload)
 	if err != nil {
@@ -200,6 +218,16 @@ func SignKey(priv ed25519.PrivateKey, name string, tier Tier) (string, error) {
 		prefix = "SPO"
 	case TierBacker:
 		prefix = "BCK"
+	case TierCreator:
+		prefix = "CRE"
+	case TierCore:
+		prefix = "COR"
+	case TierContributor:
+		prefix = "CTB"
+	case TierVIP:
+		prefix = "VIP"
+	case TierBeta:
+		prefix = "BTA"
 	}
 	return fmt.Sprintf("OG-%s-%s.%s", prefix, b64Payload, b64Sig), nil
 }
@@ -242,10 +270,14 @@ func VerifyOfflineKeyWithPub(key string, pub ed25519.PublicKey) (Status, error) 
 	if name == "" {
 		name = "OpenGon Supporter"
 	}
+	label := strings.TrimSpace(payload.Badge)
+	if label == "" {
+		label = FormatTierLabel(tier)
+	}
 	return Status{
 		Active:    true,
 		Tier:      tier,
-		TierLabel: FormatTierLabel(tier),
+		TierLabel: label,
 		Name:      name,
 		Source:    "offline-key",
 		IssuedAt:  payload.IssuedAt,
@@ -327,10 +359,20 @@ func NormalizeTier(raw string) Tier {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "supporter", "sup":
 		return TierSupporter
-	case "sponsor", "spo":
+	case "sponsor", "spo", "monthly":
 		return TierSponsor
-	case "backer", "company", "bck":
+	case "backer", "company", "business", "bck":
 		return TierBacker
+	case "creator", "cre", "founder", "owner":
+		return TierCreator
+	case "core", "cor", "team", "maintainer":
+		return TierCore
+	case "contributor", "ctb", "contrib":
+		return TierContributor
+	case "vip", "friend", "inner-circle":
+		return TierVIP
+	case "beta", "bta", "tester", "early-adopter":
+		return TierBeta
 	default:
 		return TierNone
 	}
@@ -345,6 +387,16 @@ func FormatTierLabel(t Tier) string {
 		return "Sponsor"
 	case TierSupporter:
 		return "Supporter"
+	case TierCreator:
+		return "Founder & Creator"
+	case TierCore:
+		return "Core Team"
+	case TierContributor:
+		return "Contributor"
+	case TierVIP:
+		return "VIP / Friend"
+	case TierBeta:
+		return "Beta Tester"
 	default:
 		return ""
 	}

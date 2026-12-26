@@ -586,35 +586,90 @@ code { background: var(--hover); padding: 1px 4px; border-radius: 4px; font-fami
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
 
-/* Supporter Badge (understated native desktop style) */
+/* Supporter & Special Badge (refined pill desktop style) */
 #btn-update-badge { white-space: nowrap; }
 .supporter-badge {
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  font-family: var(--font-sans, inherit);
   font-size: 11.5px;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 4px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--surface-alt);
   color: var(--text);
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.16s ease;
+}
+.supporter-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+.supporter-badge:hover {
+  filter: brightness(1.06);
+  transform: translateY(-0.5px);
+}
+.supporter-badge:focus-visible {
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
 }
 .supporter-badge.tier-supporter {
-  border-color: var(--green);
+  border-color: rgba(26, 127, 55, 0.38);
   background: var(--green-bg);
   color: var(--green);
 }
 .supporter-badge.tier-sponsor {
-  border-color: var(--accent);
-  background: rgba(9, 105, 218, 0.1);
+  border-color: rgba(9, 105, 218, 0.38);
+  background: rgba(9, 105, 218, 0.12);
   color: var(--accent);
 }
 .supporter-badge.tier-backer {
-  border-color: var(--amber);
-  background: rgba(154, 103, 0, 0.12);
+  border-color: rgba(180, 83, 9, 0.38);
+  background: rgba(217, 119, 6, 0.12);
   color: var(--amber);
 }
+.supporter-badge.tier-creator {
+  border-color: rgba(168, 85, 247, 0.45);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.18), rgba(59, 130, 246, 0.16));
+  color: #9333ea;
+}
+.supporter-badge.tier-core {
+  border-color: rgba(59, 130, 246, 0.45);
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563eb;
+}
+.supporter-badge.tier-contributor {
+  border-color: rgba(6, 182, 212, 0.45);
+  background: rgba(6, 182, 212, 0.14);
+  color: #0891b2;
+}
+.supporter-badge.tier-vip {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.13);
+  color: #e11d48;
+}
+.supporter-badge.tier-beta {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.14);
+  color: #4f46e5;
+}
+[data-theme="dark"] .supporter-badge.tier-creator { color: #c084fc; }
+[data-theme="dark"] .supporter-badge.tier-core { color: #60a5fa; }
+[data-theme="dark"] .supporter-badge.tier-contributor { color: #22d3ee; }
+[data-theme="dark"] .supporter-badge.tier-vip { color: #fb7185; }
+[data-theme="dark"] .supporter-badge.tier-beta { color: #818cf8; }
 .supporter-active-box {
   display: flex;
   align-items: center;

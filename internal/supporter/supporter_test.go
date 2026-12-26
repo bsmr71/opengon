@@ -20,17 +20,22 @@ func TestOfflineKeySignVerifyAndPersist(t *testing.T) {
 	mgr.SetPublicKey(pub)
 
 	for _, tc := range []struct {
-		name  string
-		tier  Tier
-		label string
+		name        string
+		tier        Tier
+		customBadge string
+		label       string
 	}{
-		{"Andi", TierSupporter, "Supporter"},
-		{"Siti", TierSponsor, "Sponsor"},
-		{"Acme ID", TierBacker, "Backer"},
+		{"Andi", TierSupporter, "", "Supporter"},
+		{"Siti", TierSponsor, "", "Sponsor"},
+		{"Acme ID", TierBacker, "", "Backer"},
+		{"Bismar", TierCreator, "", "Founder & Creator"},
+		{"Budi", TierVIP, "Best Friend", "Best Friend"},
+		{"Rina", TierContributor, "Core Contributor", "Core Contributor"},
+		{"Deni", TierBeta, "", "Beta Tester"},
 	} {
-		key, err := SignKey(priv, tc.name, tc.tier)
+		key, err := SignKeyWithBadge(priv, tc.name, tc.tier, tc.customBadge)
 		if err != nil {
-			t.Fatalf("SignKey(%s): %v", tc.tier, err)
+			t.Fatalf("SignKeyWithBadge(%s): %v", tc.tier, err)
 		}
 		st, err := mgr.Activate(key)
 		if err != nil {
@@ -40,14 +45,14 @@ func TestOfflineKeySignVerifyAndPersist(t *testing.T) {
 			t.Fatalf("unexpected status: %+v", st)
 		}
 
-		// Reload from disk and verify persistence
+		// Reload from disk and verify persistence (including custom badge label)
 		mgr2 := NewManager(tmp)
 		mgr2.SetPublicKey(pub)
 		if err := mgr2.load(); err != nil {
 			t.Fatalf("reload failed: %v", err)
 		}
 		st2 := mgr2.Status()
-		if !st2.Active || st2.Name != tc.name || st2.Tier != tc.tier {
+		if !st2.Active || st2.Name != tc.name || st2.Tier != tc.tier || st2.TierLabel != tc.label {
 			t.Fatalf("reloaded status mismatch: %+v", st2)
 		}
 	}
