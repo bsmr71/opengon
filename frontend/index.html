@@ -216,23 +216,36 @@
 
           <div class="db-studio-layout">
             <div class="surface db-sidebar">
-              <input type="text" id="dbs-filter" placeholder="Filter databases..." style="margin-bottom:8px;" />
-              <div class="db-pane-title">Databases</div>
-              <div id="dbs-list" class="db-items"></div>
-              <div class="db-pane-title" style="margin-top:8px;">Tables</div>
-              <input type="text" id="dbs-table-filter" placeholder="Filter tables..." style="margin:4px 0 6px;" />
-              <div id="dbs-tables" class="db-items"><div class="muted" style="padding:6px;">Select a database</div></div>
+              <div class="db-pane-title" style="display:flex;justify-content:space-between;align-items:center;">
+                <span>Database</span>
+                <button id="btn-dbs-drop-active" class="link-btn" style="font-size:11px;color:var(--red);" title="Drop selected database">Drop</button>
+              </div>
+              <select id="dbs-db-select" class="compact-select" style="width:100%;margin-bottom:10px;font-weight:500;">
+                <option value="">Select database...</option>
+              </select>
+
+              <div class="db-pane-title" style="display:flex;justify-content:space-between;align-items:center;">
+                <span>Tables <span id="dbs-tables-count" style="font-weight:400;"></span></span>
+                <button id="btn-dbs-new-table" class="link-btn" style="font-size:11px;" title="Create new table in SQL Query">+ Table</button>
+              </div>
+              <input type="text" id="dbs-table-filter" placeholder="Filter tables..." style="margin:2px 0 8px;" />
+              <div id="dbs-tables" class="db-items"><div class="muted" style="padding:6px;">Select a database above</div></div>
             </div>
 
             <div class="db-workspace">
               <div class="row-actions" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
-                <div class="subtabs">
-                  <button class="subtab-btn db-subtab active" data-dbtab="overview">Databases</button>
-                  <button class="subtab-btn db-subtab" data-dbtab="structure">Structure</button>
-                  <button class="subtab-btn db-subtab" data-dbtab="data">Data</button>
-                  <button class="subtab-btn db-subtab" data-dbtab="query">Query</button>
+                <div class="row-actions" style="gap:8px;flex-wrap:wrap;">
+                  <div class="subtabs">
+                    <button class="subtab-btn db-subtab active" data-dbtab="overview">Databases</button>
+                    <button class="subtab-btn db-subtab" data-dbtab="tables">Tables</button>
+                    <button class="subtab-btn db-subtab" data-dbtab="structure">Structure</button>
+                    <button class="subtab-btn db-subtab" data-dbtab="data">Data</button>
+                    <button class="subtab-btn db-subtab" data-dbtab="query">Query</button>
+                  </div>
+                  <span id="dbs-breadcrumb" class="db-breadcrumb">All Databases</span>
                 </div>
                 <div class="row-actions">
+                  <button id="btn-dbs-reload-view" class="btn btn-default btn-sm hidden" title="Reload active table">Reload</button>
                   <button id="btn-dbs-csv" class="btn btn-default btn-sm hidden" title="Export visible result as CSV">CSV</button>
                   <button id="btn-dbs-json" class="btn btn-default btn-sm hidden" title="Export visible result as JSON">JSON</button>
                   <button id="btn-dbs-run" class="btn btn-primary btn-sm hidden">Run SQL (Ctrl+Enter)</button>
@@ -253,7 +266,10 @@
                 <div id="dbs-result" class="db-result-empty">Loading...</div>
               </div>
 
-              <div class="surface db-sql-log" id="dbs-sqllog"></div>
+              <details class="surface db-sqllog-drawer" id="dbs-sqllog-drawer">
+                <summary>SQL Log <span id="dbs-sqllog-count" class="muted" style="margin-left:6px;">(0)</span></summary>
+                <div class="db-sql-log" id="dbs-sqllog" style="border:none;border-top:1px solid var(--border);border-radius:0;height:88px;"></div>
+              </details>
             </div>
           </div>
         </div>
