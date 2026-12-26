@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	CurrentVersion = "1.0.0-beta.6"
+	CurrentVersion = "1.0.0-beta.7"
 	DefaultRepo    = "bsmr71/opengon"
 )
 
