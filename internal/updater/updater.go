@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -354,7 +355,48 @@ func isNewer(latest, current string) bool {
 	if cpre == "" {
 		return false
 	}
-	return lpre > cpre
+	return comparePrerelease(lpre, cpre) > 0
+}
+
+// comparePrerelease compares two SemVer 2.0.0 prerelease identifiers numerically when segments are digits
+// (e.g. "beta.10" > "beta.9", "rc.1" > "beta.10").
+func comparePrerelease(a, b string) int {
+	pa := strings.Split(a, ".")
+	pb := strings.Split(b, ".")
+	n := len(pa)
+	if len(pb) < n {
+		n = len(pb)
+	}
+	for i := 0; i < n; i++ {
+		if pa[i] == pb[i] {
+			continue
+		}
+		na, erra := strconv.Atoi(pa[i])
+		nb, errb := strconv.Atoi(pb[i])
+		if erra == nil && errb == nil {
+			if na > nb {
+				return 1
+			}
+			return -1
+		}
+		if erra == nil {
+			return -1
+		}
+		if errb == nil {
+			return 1
+		}
+		if pa[i] > pb[i] {
+			return 1
+		}
+		return -1
+	}
+	if len(pa) > len(pb) {
+		return 1
+	}
+	if len(pa) < len(pb) {
+		return -1
+	}
+	return 0
 }
 
 func parseSemver(v string) ([3]int, string) {
