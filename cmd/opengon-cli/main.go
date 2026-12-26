@@ -2,10 +2,12 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
 	"opengon/internal/config"
+	mailmgr "opengon/internal/mail"
 	"opengon/internal/packages"
 	rtmgr "opengon/internal/runtime"
 	"opengon/internal/service"
@@ -39,6 +41,19 @@ func main() {
 
 	cmd := strings.ToLower(os.Args[1])
 	switch cmd {
+	case "sendmail":
+		raw, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error reading email from stdin: %v\n", err)
+			os.Exit(1)
+		}
+		mm := mailmgr.NewManager(cfgMgr.Get().RootDir)
+		if err := mm.SendRawRFC822(raw); err != nil {
+			fmt.Fprintf(os.Stderr, "OpenGon sendmail error: %v\n", err)
+			os.Exit(1)
+		}
+		return
+
 	case "status":
 		cfg := cfgMgr.Get()
 		fmt.Printf("OpenGon CLI — Root: %s | WWW: %s\n\n", cfg.RootDir, cfg.WWWDir)

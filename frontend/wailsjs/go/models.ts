@@ -162,6 +162,41 @@ export namespace dbstudio {
 
 }
 
+export namespace mail {
+	
+	export class Config {
+	    enabled: boolean;
+	    preset: string;
+	    host: string;
+	    port: number;
+	    encryption: string;
+	    username: string;
+	    password: string;
+	    hasPassword: boolean;
+	    fromEmail: string;
+	    fromName: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Config(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.enabled = source["enabled"];
+	        this.preset = source["preset"];
+	        this.host = source["host"];
+	        this.port = source["port"];
+	        this.encryption = source["encryption"];
+	        this.username = source["username"];
+	        this.password = source["password"];
+	        this.hasPassword = source["hasPassword"];
+	        this.fromEmail = source["fromEmail"];
+	        this.fromName = source["fromName"];
+	    }
+	}
+
+}
+
 export namespace main {
 	
 	export class PHPExtResult {

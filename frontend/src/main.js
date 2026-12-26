@@ -73,6 +73,10 @@ import {
   ActivateSupporterKey,
   DeactivateSupporterKey,
   GetDonationLinks,
+  GetMailConfig,
+  SaveMailConfig,
+  SendTestMail,
+  GetMailLaravelEnv,
   GetSystemInfo,
   InspectDefaultPorts,
   InspectPort,
@@ -126,6 +130,7 @@ function switchTab(tabName) {
     loadPackages();
     loadProcfile();
     loadPorts();
+    loadMailConfig();
   }
   if (tabName === 'logs') loadLogs();
   if (tabName === 'about') loadAbout();
@@ -1722,6 +1727,104 @@ $('#btn-about-repo')?.addEventListener('click', () => OpenURL('https://github.co
 $('#btn-about-releases')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengon/releases'));
 $('#btn-about-issues')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71/opengon/issues'));
 $('#btn-about-author')?.addEventListener('click', () => OpenURL('https://github.com/bsmr71'));
+
+// --- Mail Catcher & Mail Sender ---
+const MAIL_PRESETS = {
+  gmail:   { host: 'smtp.gmail.com',        port: 587, encryption: 'tls' },
+  outlook: { host: 'smtp.office365.com',    port: 587, encryption: 'tls' },
+  brevo:   { host: 'smtp-relay.brevo.com',  port: 587, encryption: 'tls' },
+  resend:  { host: 'smtp.resend.com',       port: 587, encryption: 'tls' },
+  mailgun: { host: 'smtp.mailgun.org',      port: 587, encryption: 'tls' },
+  mailpit: { host: '127.0.0.1',             port: 1025, encryption: 'none' },
+};
+
+async function loadMailConfig() {
+  try {
+    const cfg = await GetMailConfig();
+    if (!cfg) return;
+    $('#mail-enabled').checked = !!cfg.enabled;
+    $('#mail-preset').value = cfg.preset || 'gmail';
+    $('#mail-host').value = cfg.host || 'smtp.gmail.com';
+    $('#mail-port').value = cfg.port || 587;
+    $('#mail-encryption').value = cfg.encryption || 'tls';
+    $('#mail-user').value = cfg.username || '';
+    $('#mail-pass').value = '';
+    $('#mail-pass').placeholder = cfg.hasPassword ? '•••••••• (saved & encrypted — leave blank to keep)' : '16-char App Password';
+    $('#mail-from-email').value = cfg.fromEmail || '';
+    $('#mail-from-name').value = cfg.fromName || 'OpenGon Local';
+  } catch (_) {}
+}
+
+function collectMailForm() {
+  return {
+    enabled: $('#mail-enabled').checked,
+    preset: $('#mail-preset').value,
+    host: $('#mail-host').value.trim(),
+    port: parseInt($('#mail-port').value, 10) || 587,
+    encryption: $('#mail-encryption').value,
+    username: $('#mail-user').value.trim(),
+    password: $('#mail-pass').value,
+    fromEmail: $('#mail-from-email').value.trim(),
+    fromName: $('#mail-from-name').value.trim(),
+  };
+}
+
+$('#mail-preset')?.addEventListener('change', (e) => {
+  const p = MAIL_PRESETS[e.target.value];
+  if (p) {
+    $('#mail-host').value = p.host;
+    $('#mail-port').value = p.port;
+    $('#mail-encryption').value = p.encryption;
+  }
+});
+
+$('#btn-open-mailpit')?.addEventListener('click', () => {
+  const port = currentConfig.mailpitPort || 8025;
+  OpenURL(`http://127.0.0.1:${port}`);
+});
+
+$('#mail-sender-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const saved = await SaveMailConfig(collectMailForm());
+    $('#mail-pass').value = '';
+    $('#mail-pass').placeholder = saved.hasPassword ? '•••••••• (saved & encrypted — leave blank to keep)' : '16-char App Password';
+    showToast(saved.enabled ? `Mail Sender enabled (${saved.host}:${saved.port})` : 'Saved — Mail Catcher (Mailpit) active');
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
+
+$('#btn-test-mail')?.addEventListener('click', async () => {
+  const defaultTo = $('#mail-from-email')?.value.trim() || $('#mail-user')?.value.trim() || '';
+  const to = prompt('Send test email to:', defaultTo);
+  if (!to || !to.trim()) return;
+  const btn = $('#btn-test-mail');
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+  try {
+    // Save current form first so test uses the latest values
+    await SaveMailConfig(collectMailForm());
+    await SendTestMail(to.trim());
+    showToast(`Test email sent to ${to.trim()}!`);
+  } catch (err) {
+    showToast(String(err), true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('test_mail');
+  }
+});
+
+$('#btn-copy-mail-env')?.addEventListener('click', async () => {
+  try {
+    await SaveMailConfig(collectMailForm());
+    const snippet = await GetMailLaravelEnv();
+    if (navigator.clipboard) navigator.clipboard.writeText(snippet);
+    showToast('Copied Laravel MAIL_* .env config!');
+  } catch (err) {
+    showToast(String(err), true);
+  }
+});
 
 // --- Port Conflict Inspector & 1-Click Kill ---
 let pendingConflict = null;

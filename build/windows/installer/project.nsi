@@ -88,6 +88,9 @@ Section
 
     SetOutPath $INSTDIR
 
+    # Close any running OpenGon instance cleanly before overwriting OpenGon.exe
+    nsExec::ExecToStack 'taskkill /F /IM OpenGon.exe'
+
     !insertmacro wails.files
 
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"

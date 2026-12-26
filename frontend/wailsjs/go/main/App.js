@@ -110,6 +110,14 @@ export function GetLogs() {
   return window['go']['main']['App']['GetLogs']();
 }
 
+export function GetMailConfig() {
+  return window['go']['main']['App']['GetMailConfig']();
+}
+
+export function GetMailLaravelEnv() {
+  return window['go']['main']['App']['GetMailLaravelEnv']();
+}
+
 export function GetPHPExtensions() {
   return window['go']['main']['App']['GetPHPExtensions']();
 }
@@ -254,6 +262,10 @@ export function SaveHostsFile(arg1) {
   return window['go']['main']['App']['SaveHostsFile'](arg1);
 }
 
+export function SaveMailConfig(arg1) {
+  return window['go']['main']['App']['SaveMailConfig'](arg1);
+}
+
 export function SavePHPIni(arg1) {
   return window['go']['main']['App']['SavePHPIni'](arg1);
 }
@@ -264,6 +276,10 @@ export function SaveProcfileText(arg1) {
 
 export function SaveSiteEnv(arg1, arg2) {
   return window['go']['main']['App']['SaveSiteEnv'](arg1, arg2);
+}
+
+export function SendTestMail(arg1) {
+  return window['go']['main']['App']['SendTestMail'](arg1);
 }
 
 export function SetActiveRuntime(arg1, arg2) {

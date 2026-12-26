@@ -7,6 +7,7 @@ import {dbstudio} from '../models';
 import {ssl} from '../models';
 import {config} from '../models';
 import {service} from '../models';
+import {mail} from '../models';
 import {main} from '../models';
 import {packages} from '../models';
 import {system} from '../models';
@@ -66,6 +67,10 @@ export function GetConfig():Promise<config.Config>;
 export function GetDonationLinks():Promise<supporter.DonationLinks>;
 
 export function GetLogs():Promise<Array<service.LogEntry>>;
+
+export function GetMailConfig():Promise<mail.Config>;
+
+export function GetMailLaravelEnv():Promise<string>;
 
 export function GetPHPExtensions():Promise<main.PHPExtResult>;
 
@@ -139,11 +144,15 @@ export function SaveConfig(arg1:config.Config):Promise<config.Config>;
 
 export function SaveHostsFile(arg1:string):Promise<void>;
 
+export function SaveMailConfig(arg1:mail.Config):Promise<mail.Config>;
+
 export function SavePHPIni(arg1:string):Promise<void>;
 
 export function SaveProcfileText(arg1:string):Promise<void>;
 
 export function SaveSiteEnv(arg1:string,arg2:string):Promise<void>;
+
+export function SendTestMail(arg1:string):Promise<void>;
 
 export function SetActiveRuntime(arg1:string,arg2:string):Promise<config.Config>;
 

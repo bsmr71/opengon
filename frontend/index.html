@@ -389,6 +389,64 @@
           </form>
         </details>
 
+        <details id="mail-panel" class="surface accordion" style="margin-top:10px;">
+          <summary data-i18n="mail_title">Mail Catcher &amp; Mail Sender</summary>
+          <div style="margin-top:12px;">
+            <div class="row-actions" style="justify-content:space-between;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:12px;">
+              <div>
+                <div class="fw-600" data-i18n="mail_catcher_title">Mail Catcher (Mailpit)</div>
+                <div class="muted" style="margin:2px 0 0;">Captures local emails on <code>127.0.0.1:1025</code> when Mail Sender is disabled.</div>
+              </div>
+              <button type="button" id="btn-open-mailpit" class="btn btn-default btn-sm">Open Mailpit UI ↗</button>
+            </div>
+
+            <form id="mail-sender-form">
+              <div class="checks" style="margin-bottom:10px;">
+                <label class="check-row">
+                  <input type="checkbox" id="mail-enabled" />
+                  <span data-i18n="mail_enable_label">Enable Mail Sender (send real emails via SMTP &amp; PHP <code>mail()</code>)</span>
+                </label>
+              </div>
+              <div class="form-grid">
+                <label>
+                  <span>Provider Preset</span>
+                  <select id="mail-preset">
+                    <option value="gmail">Gmail (App Password)</option>
+                    <option value="outlook">Outlook / Office 365</option>
+                    <option value="brevo">Brevo (Sendinblue)</option>
+                    <option value="resend">Resend</option>
+                    <option value="mailgun">Mailgun</option>
+                    <option value="mailpit">Mailpit (Local Catcher)</option>
+                    <option value="custom">Custom SMTP</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Encryption</span>
+                  <select id="mail-encryption">
+                    <option value="tls">STARTTLS (Port 587)</option>
+                    <option value="ssl">SSL / TLS (Port 465)</option>
+                    <option value="none">None (Plain)</option>
+                  </select>
+                </label>
+                <label><span>SMTP Host</span><input type="text" id="mail-host" placeholder="smtp.gmail.com" /></label>
+                <label><span>SMTP Port</span><input type="number" id="mail-port" value="587" /></label>
+                <label><span>Username / Email</span><input type="text" id="mail-user" placeholder="you@gmail.com" /></label>
+                <label><span>Password / App Password</span><input type="password" id="mail-pass" placeholder="16-char App Password" /></label>
+                <label><span>From Email</span><input type="email" id="mail-from-email" placeholder="you@gmail.com" /></label>
+                <label><span>From Name</span><input type="text" id="mail-from-name" placeholder="OpenGon Local" /></label>
+              </div>
+              <p class="muted" style="margin:10px 0;">
+                Your SMTP password is encrypted with <code>AES-256-GCM</code> on disk. For Gmail, create an <strong>App Password</strong> (Google Account &rarr; Security &rarr; 2-Step Verification &rarr; App passwords).
+              </p>
+              <div class="row-actions" style="flex-wrap:wrap;margin-top:8px;">
+                <button type="submit" class="btn btn-primary btn-sm" data-i18n="save_mail">Save Mail Config</button>
+                <button type="button" id="btn-test-mail" class="btn btn-default btn-sm" data-i18n="test_mail">Test Mail Sending...</button>
+                <button type="button" id="btn-copy-mail-env" class="btn btn-default btn-sm" data-i18n="copy_mail_env">Copy Laravel .env</button>
+              </div>
+            </form>
+          </div>
+        </details>
+
         <details id="ports-panel" class="surface accordion" style="margin-top:10px;">
           <summary data-i18n="ports_title">Port Conflict Inspector</summary>
           <div style="margin-top:10px;">

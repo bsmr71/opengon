@@ -17,6 +17,7 @@ import (
 	"opengon/internal/cmdutil"
 	"opengon/internal/config"
 	"opengon/internal/dbstudio"
+	mailmgr "opengon/internal/mail"
 	"opengon/internal/packages"
 	rtmgr "opengon/internal/runtime"
 	"opengon/internal/service"
@@ -47,6 +48,7 @@ type App struct {
 	toolsMgr     *tools.Manager
 	dbMgr        *dbstudio.Manager
 	supporterMgr *supporter.Manager
+	mailMgr      *mailmgr.Manager
 	wwwWatch     *watcher.Watcher
 }
 
@@ -63,6 +65,7 @@ func NewApp() *App {
 	toolsMgr := tools.NewManager(cfgMgr, pkgMgr, svcMgr.AppendLog)
 	dbMgr := dbstudio.NewManager(cfgMgr.Get().RootDir)
 	supporterMgr := supporter.NewManager(cfgMgr.Get().RootDir)
+	mailMgr := mailmgr.NewManager(cfgMgr.Get().RootDir)
 
 	app := &App{
 		cfgMgr:       cfgMgr,
@@ -73,6 +76,7 @@ func NewApp() *App {
 		toolsMgr:     toolsMgr,
 		dbMgr:        dbMgr,
 		supporterMgr: supporterMgr,
+		mailMgr:      mailMgr,
 	}
 
 	app.wwwWatch = watcher.NewWatcher(cfgMgr, func() {
@@ -788,6 +792,60 @@ func (a *App) DeactivateSupporterKey() error {
 
 func (a *App) GetDonationLinks() supporter.DonationLinks {
 	return supporter.GetDonationLinks()
+}
+
+// --- Mail Catcher & Mail Sender ---
+
+func (a *App) GetMailConfig() mailmgr.Config {
+	return a.mailMgr.Get()
+}
+
+func (a *App) SaveMailConfig(cfg mailmgr.Config) (mailmgr.Config, error) {
+	saved, err := a.mailMgr.Save(cfg)
+	if err != nil {
+		return saved, err
+	}
+	// Wire php.ini sendmail_path (when enabled) or Mailpit (when disabled)
+	if iniPath, err := a.rtMgr.GetActivePHPIni(); err == nil && iniPath != "" {
+		cliPath := resolveOpenGonCLIPath(a.cfgMgr.Get().RootDir)
+		_ = mailmgr.ApplyToPHPIni(iniPath, saved.Enabled, cliPath)
+	}
+	mode := "Mail Catcher (Mailpit 127.0.0.1:1025)"
+	if saved.Enabled {
+		mode = fmt.Sprintf("Mail Sender (%s:%d)", saved.Host, saved.Port)
+	}
+	a.svcMgr.AppendLog("mail", "info", "Saved mail config — active mode: "+mode)
+	return saved, nil
+}
+
+func (a *App) SendTestMail(to string) error {
+	if err := a.mailMgr.SendTestEmail(to); err != nil {
+		a.svcMgr.AppendLog("mail", "error", "Test mail failed: "+err.Error())
+		return err
+	}
+	a.svcMgr.AppendLog("mail", "info", "Test email sent successfully to "+to)
+	return nil
+}
+
+func (a *App) GetMailLaravelEnv() string {
+	return a.mailMgr.LaravelEnvSnippet()
+}
+
+func resolveOpenGonCLIPath(rootDir string) string {
+	name := "opengon-cli"
+	if runtime.GOOS == "windows" {
+		name = "opengon-cli.exe"
+	}
+	if exe, err := os.Executable(); err == nil {
+		cand := filepath.Join(filepath.Dir(exe), name)
+		if _, err := os.Stat(cand); err == nil {
+			return cand
+		}
+	}
+	if p, err := exec.LookPath(name); err == nil {
+		return p
+	}
+	return filepath.Join(rootDir, name)
 }
 
 // --- System Actions ---
